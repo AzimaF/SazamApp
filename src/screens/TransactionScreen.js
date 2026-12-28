@@ -14,7 +14,11 @@ import EmptyState from '../components/EmptyState';
 
 const TransactionScreen = ({ navigation }) => {
   const { theme } = useTheme();
-  const { transactions, totalIncome, totalExpense, addTransaction, updateTransaction, deleteTransaction } = useData();
+  const {
+    transactions, totalIncome, totalExpense,
+    hideAmounts, toggleHideAmounts,
+    addTransaction, updateTransaction, deleteTransaction,
+  } = useData();
   const [activeTab, setActiveTab] = useState('expense');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -26,13 +30,13 @@ const TransactionScreen = ({ navigation }) => {
   const incomeFields = [
     { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 5000000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
     { key: 'description', label: 'Keterangan', placeholder: 'Contoh: Gaji bulanan', icon: 'document-text-outline', required: true },
-    { key: 'day', label: 'Hari', type: 'day', required: true },
+    { key: 'date', label: 'Tanggal', type: 'date', required: true },
   ];
 
   const expenseFields = [
     { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 50000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
     { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Makan siang', icon: 'document-text-outline', required: true },
-    { key: 'day', label: 'Hari', type: 'day', required: true },
+    { key: 'date', label: 'Tanggal', type: 'date', required: true },
   ];
 
   const handleSubmit = (values) => {
@@ -40,7 +44,8 @@ const TransactionScreen = ({ navigation }) => {
       updateTransaction(editingItem.id, {
         nominal: values.nominal,
         description: values.description,
-        day: values.day,
+        date: values.date,
+        day: '',
       });
       setEditingItem(null);
       return;
@@ -49,8 +54,7 @@ const TransactionScreen = ({ navigation }) => {
     addTransaction(type, {
       nominal: values.nominal,
       description: values.description,
-      day: values.day,
-      date: new Date().toISOString(),
+      date: values.date || new Date().toISOString(),
     });
   };
 
@@ -114,13 +118,28 @@ const TransactionScreen = ({ navigation }) => {
         <View style={styles.summaryRow}>
           <View style={styles.summaryItem}>
             <Text style={styles.summaryLabel}>Total Pemasukan</Text>
-            <Text style={styles.summaryAmount}>{formatCurrency(totalIncome)}</Text>
+            <Text style={styles.summaryAmount}>
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(totalIncome)}
+            </Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
             <Text style={styles.summaryLabel}>Total Pengeluaran</Text>
-            <Text style={styles.summaryAmount}>{formatCurrency(totalExpense)}</Text>
+            <Text style={styles.summaryAmount}>
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(totalExpense)}
+            </Text>
           </View>
+          <TouchableOpacity
+            onPress={toggleHideAmounts}
+            style={styles.eyeButton}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons
+              name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color="rgba(255,255,255,0.85)"
+            />
+          </TouchableOpacity>
         </View>
 
         <View style={[styles.decorCircle, styles.decorCircle1]} />
@@ -264,6 +283,15 @@ const styles = StyleSheet.create({
     height: 32,
     backgroundColor: 'rgba(255,255,255,0.2)',
     marginHorizontal: 14,
+  },
+  eyeButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
   },
   decorCircle: {
     position: 'absolute',

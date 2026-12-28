@@ -13,7 +13,12 @@ export const DataProvider = ({ children }) => {
   const [investments, setInvestments] = useState([]);
   const [profileImage, setProfileImage] = useState(null);
   const [userName, setUserName] = useState('User');
+  const [hideAmounts, setHideAmounts] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+
+  const toggleHideAmounts = useCallback(() => {
+    setHideAmounts((prev) => !prev);
+  }, []);
 
   useEffect(() => {
     loadAllData();
@@ -68,6 +73,7 @@ export const DataProvider = ({ children }) => {
             ...t,
             nominal: parseFloat(data.nominal),
             description: data.description !== undefined ? data.description : t.description,
+            date: data.date !== undefined ? data.date : t.date,
             day: data.day !== undefined ? data.day : t.day,
           }
         : t
@@ -124,7 +130,7 @@ export const DataProvider = ({ children }) => {
       nominal: parseFloat(data.nominal),
       person: data.person || '',
       day: data.day || '',
-      date: new Date().toISOString(),
+      date: data.date || new Date().toISOString(),
       createdAt: new Date().toISOString(),
       isPaid: false,
     };
@@ -141,6 +147,7 @@ export const DataProvider = ({ children }) => {
             ...d,
             nominal: parseFloat(data.nominal),
             person: data.person !== undefined ? data.person : d.person,
+            date: data.date !== undefined ? data.date : d.date,
             day: data.day !== undefined ? data.day : d.day,
           }
         : d
@@ -170,7 +177,7 @@ export const DataProvider = ({ children }) => {
       nominal: parseFloat(data.nominal),
       person: data.person || '',
       day: data.day || '',
-      date: new Date().toISOString(),
+      date: data.date || new Date().toISOString(),
       createdAt: new Date().toISOString(),
       isPaid: false,
     };
@@ -187,6 +194,7 @@ export const DataProvider = ({ children }) => {
             ...r,
             nominal: parseFloat(data.nominal),
             person: data.person !== undefined ? data.person : r.person,
+            date: data.date !== undefined ? data.date : r.date,
             day: data.day !== undefined ? data.day : r.day,
           }
         : r
@@ -280,6 +288,8 @@ export const DataProvider = ({ children }) => {
     investments,
     profileImage,
     userName,
+    hideAmounts,
+    toggleHideAmounts,
     isLoading,
 
     // Transaction actions

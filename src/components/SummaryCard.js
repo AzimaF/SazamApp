@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { formatCurrency } from '../utils/formatters';
 
-const SummaryCard = ({ title, amount, icon, gradient, subtitle, onPress }) => {
+const SummaryCard = ({ title, amount, icon, gradient, subtitle, hidden = false, onPress }) => {
   const { theme } = useTheme();
 
   return (
@@ -26,7 +26,7 @@ const SummaryCard = ({ title, amount, icon, gradient, subtitle, onPress }) => {
           </View>
         </View>
 
-        <Text style={styles.amount}>{formatCurrency(amount)}</Text>
+        <Text style={styles.amount}>{hidden ? 'Rp ••••••' : formatCurrency(amount)}</Text>
         <Text style={styles.title}>{title}</Text>
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
 

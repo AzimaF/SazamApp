@@ -16,10 +16,8 @@ const DashboardScreen = ({ navigation }) => {
   const {
     transactions, totalIncome, totalExpense, balance,
     totalSavings, totalDebts, totalReceivables, totalInvestments,
-    profileImage, userName, deleteTransaction,
+    profileImage, userName, hideAmounts, toggleHideAmounts, deleteTransaction,
   } = useData();
-
-  const [hideBalance, setHideBalance] = useState(false);
 
   const recentTransactions = transactions.slice(0, 5);
 
@@ -63,26 +61,26 @@ const DashboardScreen = ({ navigation }) => {
             <View style={styles.balanceHeaderRow}>
               <Text style={styles.balanceLabel}>Saldo Total</Text>
               <TouchableOpacity
-                onPress={() => setHideBalance((prev) => !prev)}
+                onPress={toggleHideAmounts}
                 style={styles.eyeButton}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons
-                  name={hideBalance ? 'eye-off-outline' : 'eye-outline'}
+                  name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
                   color="rgba(255,255,255,0.85)"
                 />
               </TouchableOpacity>
             </View>
             <Text style={styles.balanceAmount}>
-              {hideBalance ? 'Rp ••••••' : formatCurrency(balance)}
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(balance)}
             </Text>
             <View style={styles.balanceRow}>
               <View style={styles.balanceItem}>
                 <View style={[styles.balanceDot, { backgroundColor: '#55EFC4' }]} />
                 <Text style={styles.balanceItemLabel}>Pemasukan</Text>
                 <Text style={styles.balanceItemAmount}>
-                  {hideBalance ? 'Rp ••••••' : formatCurrency(totalIncome)}
+                  {hideAmounts ? 'Rp ••••••' : formatCurrency(totalIncome)}
                 </Text>
               </View>
               <View style={styles.balanceDivider} />
@@ -90,7 +88,7 @@ const DashboardScreen = ({ navigation }) => {
                 <View style={[styles.balanceDot, { backgroundColor: '#FF7675' }]} />
                 <Text style={styles.balanceItemLabel}>Pengeluaran</Text>
                 <Text style={styles.balanceItemAmount}>
-                  {hideBalance ? 'Rp ••••••' : formatCurrency(totalExpense)}
+                  {hideAmounts ? 'Rp ••••••' : formatCurrency(totalExpense)}
                 </Text>
               </View>
             </View>
@@ -111,6 +109,8 @@ const DashboardScreen = ({ navigation }) => {
               amount={totalSavings}
               icon="wallet"
               gradient={['#00B894', '#55EFC4']}
+              hidden={hideAmounts}
+              onPress={() => navigation.navigate('Collection', { type: 'savings' })}
             />
             <View style={{ width: 12 }} />
             <SummaryCard
@@ -118,6 +118,8 @@ const DashboardScreen = ({ navigation }) => {
               amount={totalInvestments}
               icon="bar-chart"
               gradient={['#0984E3', '#74B9FF']}
+              hidden={hideAmounts}
+              onPress={() => navigation.navigate('Collection', { type: 'investment' })}
             />
           </View>
           <View style={[styles.summaryRow, { marginTop: 12 }]}>
@@ -127,6 +129,8 @@ const DashboardScreen = ({ navigation }) => {
               icon="alert-circle"
               gradient={['#E17055', '#FF7675']}
               subtitle="Belum lunas"
+              hidden={hideAmounts}
+              onPress={() => navigation.navigate('Collection', { type: 'debt' })}
             />
             <View style={{ width: 12 }} />
             <SummaryCard
@@ -135,6 +139,8 @@ const DashboardScreen = ({ navigation }) => {
               icon="people"
               gradient={['#F39C12', '#FDCB6E']}
               subtitle="Belum lunas"
+              hidden={hideAmounts}
+              onPress={() => navigation.navigate('Collection', { type: 'receivable' })}
             />
           </View>
         </View>
@@ -142,23 +148,23 @@ const DashboardScreen = ({ navigation }) => {
         {/* Quick Access */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Akses Cepat</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.quickAccessRow}>
-              {quickAccess.map((item, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={[styles.quickAccessItem, { backgroundColor: theme.card, borderColor: theme.border }]}
-                  onPress={() => navigation.navigate(item.screen, item.params)}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.quickAccessIcon, { backgroundColor: item.color + '18' }]}>
-                    <Ionicons name={item.icon} size={22} color={item.color} />
-                  </View>
-                  <Text style={[styles.quickAccessLabel, { color: theme.text }]}>{item.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+          <View style={styles.quickAccessGrid}>
+            {quickAccess.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={[styles.quickAccessItem, { backgroundColor: theme.card, borderColor: theme.border }]}
+                onPress={() => navigation.navigate(item.screen, item.params)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.quickAccessIcon, { backgroundColor: item.color + '18' }]}>
+                  <Ionicons name={item.icon} size={20} color={item.color} />
+                </View>
+                <Text style={[styles.quickAccessLabel, { color: theme.text }]} numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         {/* Recent Transactions */}
@@ -342,29 +348,30 @@ const styles = StyleSheet.create({
   summaryRow: {
     flexDirection: 'row',
   },
-  quickAccessRow: {
+  quickAccessGrid: {
     flexDirection: 'row',
-    gap: 12,
-    paddingRight: 20,
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10,
   },
   quickAccessItem: {
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
     borderRadius: 16,
     borderWidth: 1,
-    minWidth: 80,
+    width: '31.5%',
   },
   quickAccessIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   quickAccessLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
   },
 });

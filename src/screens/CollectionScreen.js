@@ -22,6 +22,7 @@ const CollectionScreen = ({ route, navigation }) => {
     deleteSaving, deleteDebt, deleteReceivable, deleteInvestment,
     toggleDebtPaid, toggleReceivablePaid,
     totalSavings, totalDebts, totalReceivables, totalInvestments,
+    hideAmounts, toggleHideAmounts,
   } = useData();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -59,7 +60,7 @@ const CollectionScreen = ({ route, navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 500000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama pemberi hutang', icon: 'person-outline', required: true },
-            { key: 'day', label: 'Hari', type: 'day', required: true },
+            { key: 'date', label: 'Tanggal', type: 'date', required: true },
           ],
         };
       case 'receivable':
@@ -77,7 +78,7 @@ const CollectionScreen = ({ route, navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 200000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama peminjam', icon: 'person-outline', required: true },
-            { key: 'day', label: 'Hari', type: 'day', required: true },
+            { key: 'date', label: 'Tanggal', type: 'date', required: true },
           ],
         };
       case 'investment':
@@ -120,7 +121,13 @@ const CollectionScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color="#FFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Kumpulan {config.label}</Text>
-          <View style={{ width: 40 }} />
+          <TouchableOpacity onPress={toggleHideAmounts} style={styles.backButton}>
+            <Ionicons
+              name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color="#FFF"
+            />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.totalCard}>
@@ -129,7 +136,9 @@ const CollectionScreen = ({ route, navigation }) => {
           </View>
           <View>
             <Text style={styles.totalLabel}>Total {config.label}</Text>
-            <Text style={styles.totalAmount}>{formatCurrency(config.total)}</Text>
+            <Text style={styles.totalAmount}>
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(config.total)}
+            </Text>
           </View>
         </View>
 

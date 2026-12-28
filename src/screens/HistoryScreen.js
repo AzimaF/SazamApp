@@ -15,7 +15,7 @@ import InputModal from '../components/InputModal';
 
 const HistoryScreen = ({ navigation }) => {
   const { theme } = useTheme();
-  const { transactions, updateTransaction, deleteTransaction } = useData();
+  const { transactions, hideAmounts, toggleHideAmounts, updateTransaction, deleteTransaction } = useData();
   const [editingItem, setEditingItem] = useState(null);
 
   const now = new Date();
@@ -66,7 +66,7 @@ const HistoryScreen = ({ navigation }) => {
   const editFields = [
     { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 50000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
     { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Makan siang', icon: 'document-text-outline', required: true },
-    { key: 'day', label: 'Hari', type: 'day', required: true },
+    { key: 'date', label: 'Tanggal', type: 'date', required: true },
   ];
 
   const changeMonth = (direction) => {
@@ -94,7 +94,13 @@ const HistoryScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color="#FFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>History</Text>
-          <View style={{ width: 40 }} />
+          <TouchableOpacity onPress={toggleHideAmounts} style={styles.backButton}>
+            <Ionicons
+              name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color="#FFF"
+            />
+          </TouchableOpacity>
         </View>
 
         {/* Month Selector */}
@@ -116,21 +122,21 @@ const HistoryScreen = ({ navigation }) => {
           <View style={styles.summaryItem}>
             <Text style={styles.summaryLabel}>Pemasukan</Text>
             <Text style={[styles.summaryAmount, { color: '#55EFC4' }]}>
-              {formatCurrency(monthlyIncome)}
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(monthlyIncome)}
             </Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
             <Text style={styles.summaryLabel}>Pengeluaran</Text>
             <Text style={[styles.summaryAmount, { color: '#FF7675' }]}>
-              {formatCurrency(monthlyExpense)}
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(monthlyExpense)}
             </Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
             <Text style={styles.summaryLabel}>Saldo</Text>
             <Text style={[styles.summaryAmount, { color: '#FFFFFF' }]}>
-              {formatCurrency(monthlyBalance)}
+              {hideAmounts ? 'Rp ••••••' : formatCurrency(monthlyBalance)}
             </Text>
           </View>
         </View>
@@ -173,7 +179,7 @@ const HistoryScreen = ({ navigation }) => {
           <Text style={[styles.chartSubtitle, { color: theme.textSecondary }]}>
             {comparisonText}
           </Text>
-          <PieChart data={historyChartData} size={132} strokeWidth={22} />
+          <PieChart data={historyChartData} size={132} strokeWidth={22} hideValues={hideAmounts} />
         </View>
 
         <Text style={[styles.listTitle, { color: theme.text }]}>

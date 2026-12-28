@@ -6,12 +6,145 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
+import { formatDateFull } from '../utils/formatters';
 
-const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-const getTodayName = () => {
-  const map = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  return map[new Date().getDay()];
+const InlineDatePicker = ({ value, onChange, accentColor, theme }) => {
+  const selectedDate = value ? new Date(value) : new Date();
+  const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
+  const [viewMonth, setViewMonth] = useState(selectedDate.getMonth());
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (value) {
+      const d = new Date(value);
+      if (!isNaN(d.getTime())) {
+        setViewYear(d.getFullYear());
+        setViewMonth(d.getMonth());
+      }
+    }
+  }, [value]);
+
+  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  const cells = [];
+  for (let i = 0; i < firstDayOfMonth; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const changeMonth = (delta) => {
+    let m = viewMonth + delta;
+    let y = viewYear;
+    if (m > 11) { m = 0; y++; }
+    if (m < 0) { m = 11; y--; }
+    setViewMonth(m);
+    setViewYear(y);
+  };
+
+  const selectDay = (day) => {
+    const picked = new Date(viewYear, viewMonth, day, 12, 0, 0);
+    onChange(picked.toISOString());
+    setExpanded(false);
+  };
+
+  const selectToday = () => {
+    const now = new Date();
+    setViewYear(now.getFullYear());
+    setViewMonth(now.getMonth());
+    onChange(now.toISOString());
+    setExpanded(false);
+  };
+
+  const isSameDay = (day) =>
+    day &&
+    selectedDate.getDate() === day &&
+    selectedDate.getMonth() === viewMonth &&
+    selectedDate.getFullYear() === viewYear;
+
+  return (
+    <View>
+      <TouchableOpacity
+        style={[
+          styles.dateTrigger,
+          { backgroundColor: theme.background, borderColor: accentColor || theme.primary },
+        ]}
+        onPress={() => setExpanded((prev) => !prev)}
+        activeOpacity={0.75}
+      >
+        <Ionicons name="calendar-outline" size={20} color={accentColor || theme.primary} />
+        <Text style={[styles.dateTriggerText, { color: theme.text }]}>
+          {formatDateFull(selectedDate)}
+        </Text>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={theme.textSecondary}
+        />
+      </TouchableOpacity>
+
+      {expanded && (
+        <View style={[styles.calendarBox, { backgroundColor: theme.background, borderColor: theme.border }]}>
+          <View style={styles.calendarHeader}>
+            <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.calNavBtn}>
+              <Ionicons name="chevron-back" size={18} color={theme.text} />
+            </TouchableOpacity>
+            <Text style={[styles.calMonthTitle, { color: theme.text }]}>
+              {MONTH_NAMES[viewMonth]} {viewYear}
+            </Text>
+            <TouchableOpacity onPress={() => changeMonth(1)} style={styles.calNavBtn}>
+              <Ionicons name="chevron-forward" size={18} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.weekdayRow}>
+            {WEEKDAYS.map((w) => (
+              <Text key={w} style={[styles.weekdayLabel, { color: theme.textSecondary }]}>
+                {w}
+              </Text>
+            ))}
+          </View>
+
+          <View style={styles.daysGrid}>
+            {cells.map((day, idx) => {
+              const active = isSameDay(day);
+              return (
+                <TouchableOpacity
+                  key={idx}
+                  disabled={!day}
+                  style={[
+                    styles.dayCell,
+                    active && { backgroundColor: accentColor || theme.primary, borderRadius: 10 },
+                  ]}
+                  onPress={() => selectDay(day)}
+                >
+                  <Text
+                    style={[
+                      styles.dayCellText,
+                      { color: active ? '#FFFFFF' : theme.text },
+                      !day && { opacity: 0 },
+                    ]}
+                  >
+                    {day || ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity onPress={selectToday} style={styles.todayBtn}>
+            <Text style={[styles.todayBtnText, { color: accentColor || theme.primary }]}>
+              Pilih Hari Ini
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
 };
 
 const InputModal = ({
@@ -32,8 +165,8 @@ const InputModal = ({
       fields.forEach((f) => {
         if (initialValues && initialValues[f.key] !== undefined && initialValues[f.key] !== null) {
           defaults[f.key] = String(initialValues[f.key]);
-        } else if (f.type === 'day') {
-          defaults[f.key] = getTodayName();
+        } else if (f.type === 'date') {
+          defaults[f.key] = new Date().toISOString();
         } else {
           defaults[f.key] = '';
         }
@@ -89,39 +222,13 @@ const InputModal = ({
                     {field.label} {field.required && <Text style={{ color: theme.danger }}>*</Text>}
                   </Text>
 
-                  {field.type === 'day' ? (
-                    <View style={styles.dayGrid}>
-                      {DAYS.map((dayName) => {
-                        const isSelected = values[field.key] === dayName;
-                        return (
-                          <TouchableOpacity
-                            key={dayName}
-                            style={[
-                              styles.dayChip,
-                              {
-                                backgroundColor: isSelected
-                                  ? (gradient ? gradient[0] : theme.primary)
-                                  : theme.background,
-                                borderColor: isSelected
-                                  ? (gradient ? gradient[0] : theme.primary)
-                                  : theme.border,
-                              },
-                            ]}
-                            onPress={() => setValues({ ...values, [field.key]: dayName })}
-                            activeOpacity={0.7}
-                          >
-                            <Text
-                              style={[
-                                styles.dayChipText,
-                                { color: isSelected ? '#FFFFFF' : theme.text },
-                              ]}
-                            >
-                              {dayName}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
+                  {field.type === 'date' ? (
+                    <InlineDatePicker
+                      value={values[field.key]}
+                      onChange={(iso) => setValues({ ...values, [field.key]: iso })}
+                      accentColor={gradient ? gradient[0] : theme.primary}
+                      theme={theme}
+                    />
                   ) : (
                     <View style={[styles.inputWrapper, {
                       backgroundColor: theme.background,
@@ -186,7 +293,7 @@ const styles = StyleSheet.create({
   container: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    maxHeight: '88%',
+    maxHeight: '90%',
     overflow: 'hidden',
   },
   header: {
@@ -223,20 +330,72 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  dayGrid: {
+  dateTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  dateTriggerText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  calendarBox: {
+    marginTop: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  calNavBtn: {
+    padding: 6,
+  },
+  calMonthTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  weekdayRow: {
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  weekdayLabel: {
+    width: '14.28%',
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  daysGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
   },
-  dayChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
-    borderWidth: 1.5,
+  dayCell: {
+    width: '14.28%',
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dayChipText: {
+  dayCellText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  todayBtn: {
+    alignSelf: 'center',
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  todayBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   inputWrapper: {
     flexDirection: 'row',

@@ -16,9 +16,9 @@ const FinanceScreen = ({ navigation }) => {
     totalSavings, totalDebts, totalReceivables, totalInvestments,
     addSaving, addDebt, addReceivable, addInvestment,
     savings, debts, receivables, investments,
+    hideAmounts, toggleHideAmounts,
   } = useData();
   const [modalType, setModalType] = useState(null);
-  const [hideSummary, setHideSummary] = useState(false);
 
   const summaryChartData = [
     { label: 'Tabungan', value: totalSavings, color: '#00B894' },
@@ -87,7 +87,7 @@ const FinanceScreen = ({ navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 500000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama pemberi hutang', icon: 'person-outline', required: true },
-            { key: 'day', label: 'Hari', type: 'day', required: true },
+            { key: 'date', label: 'Tanggal', type: 'date', required: true },
           ],
           onSubmit: (values) => addDebt(values),
         };
@@ -98,7 +98,7 @@ const FinanceScreen = ({ navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 200000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama peminjam', icon: 'person-outline', required: true },
-            { key: 'day', label: 'Hari', type: 'day', required: true },
+            { key: 'date', label: 'Tanggal', type: 'date', required: true },
           ],
           onSubmit: (values) => addReceivable(values),
         };
@@ -143,12 +143,12 @@ const FinanceScreen = ({ navigation }) => {
           <View style={styles.overviewHeader}>
             <Text style={[styles.overviewTitle, { color: theme.text }]}>Ringkasan Keuangan</Text>
             <TouchableOpacity
-              onPress={() => setHideSummary((prev) => !prev)}
+              onPress={toggleHideAmounts}
               style={[styles.eyeButton, { backgroundColor: theme.background }]}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <Ionicons
-                name={hideSummary ? 'eye-off-outline' : 'eye-outline'}
+                name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
                 size={20}
                 color={theme.textSecondary}
               />
@@ -159,7 +159,7 @@ const FinanceScreen = ({ navigation }) => {
             data={summaryChartData}
             size={132}
             strokeWidth={22}
-            hideValues={hideSummary}
+            hideValues={hideAmounts}
           />
         </View>
 
@@ -185,7 +185,7 @@ const FinanceScreen = ({ navigation }) => {
 
             <View style={styles.categoryRight}>
               <Text style={[styles.categoryTotal, { color: cat.color }]}>
-                {hideSummary ? 'Rp ••••••' : formatCurrency(cat.total)}
+                {hideAmounts ? 'Rp ••••••' : formatCurrency(cat.total)}
               </Text>
               <TouchableOpacity
                 style={[styles.addButton]}

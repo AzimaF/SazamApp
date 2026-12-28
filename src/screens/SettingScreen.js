@@ -88,17 +88,30 @@ const SettingScreen = () => {
                 value={tempName}
                 onChangeText={setTempName}
                 autoFocus
-                onBlur={handleSaveName}
                 onSubmitEditing={handleSaveName}
-                placeholder="Nama Anda"
+                placeholder="Masukkan username"
                 placeholderTextColor={theme.textTertiary}
               />
+              <View style={styles.nameEditActions}>
+                <TouchableOpacity
+                  onPress={() => setIsEditingName(false)}
+                  style={[styles.nameActionBtn, { borderColor: theme.border, borderWidth: 1 }]}
+                >
+                  <Text style={[styles.nameActionText, { color: theme.textSecondary }]}>Batal</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleSaveName}
+                  style={[styles.nameActionBtn, { backgroundColor: theme.primary }]}
+                >
+                  <Text style={[styles.nameActionText, { color: '#FFFFFF' }]}>Simpan</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <TouchableOpacity onPress={() => { setTempName(userName); setIsEditingName(true); }}>
               <Text style={[styles.profileName, { color: theme.text }]}>{userName}</Text>
-              <Text style={[styles.editNameHint, { color: theme.textTertiary }]}>
-                Tap untuk ubah nama
+              <Text style={[styles.editNameHint, { color: theme.primary }]}>
+                Tap untuk ubah username
               </Text>
             </TouchableOpacity>
           )}
@@ -128,6 +141,28 @@ const SettingScreen = () => {
               thumbColor={isDark ? theme.primary : '#f4f3f4'}
             />
           </View>
+
+          {/* Edit Username */}
+          <TouchableOpacity
+            style={[styles.settingItem, { borderBottomColor: theme.divider }]}
+            onPress={() => {
+              setTempName(userName);
+              setIsEditingName(true);
+            }}
+          >
+            <View style={styles.settingLeft}>
+              <View style={[styles.settingIcon, { backgroundColor: '#6C5CE720' }]}>
+                <Ionicons name="person-outline" size={22} color="#6C5CE7" />
+              </View>
+              <View>
+                <Text style={[styles.settingTitle, { color: theme.text }]}>Ubah Username</Text>
+                <Text style={[styles.settingSubtitle, { color: theme.textSecondary }]}>
+                  Saat ini: {userName}
+                </Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={theme.textTertiary} />
+          </TouchableOpacity>
 
           {/* Profile Photo */}
           <TouchableOpacity
@@ -284,7 +319,7 @@ const styles = StyleSheet.create({
   },
   nameEditContainer: {
     width: '100%',
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
   },
   nameInput: {
     fontSize: 18,
@@ -294,6 +329,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1.5,
+  },
+  nameEditActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 12,
+  },
+  nameActionBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  nameActionText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   settingsSection: {
     borderRadius: 18,
