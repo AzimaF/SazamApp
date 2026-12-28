@@ -4,9 +4,12 @@
     "slug": "sazamapp",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./public/logo-sazamapp.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
+      "image": "./public/logo-sazamapp.png",
+      "resizeMode": "contain",
       "backgroundColor": "#1A1A2E"
     },
     "ios": {
@@ -14,15 +17,23 @@
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./public/logo-sazamapp.png",
         "backgroundColor": "#1A1A2E"
       },
       "package": "com.sazam.app"
     },
-    "web": {},
+    "web": {
+      "favicon": "./public/logo-sazamapp.png"
+    },
     "plugins": [
       "expo-asset",
       "expo-font",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b1106842-a545-49c3-b16c-7d7742be036d"
+      }
+    }
   }
 }
