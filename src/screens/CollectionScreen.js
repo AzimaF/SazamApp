@@ -156,8 +156,8 @@ const CollectionScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        <View style={[styles.decorCircle, styles.decorCircle1]} />
-        <View style={[styles.decorCircle, styles.decorCircle2]} />
+        <View pointerEvents="none" style={[styles.decorCircle, styles.decorCircle1]} />
+        <View pointerEvents="none" style={[styles.decorCircle, styles.decorCircle2]} />
       </LinearGradient>
 
       {/* List */}
@@ -248,6 +248,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 20,
+    zIndex: 10,
   },
   backButton: {
     width: 40,
