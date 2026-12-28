@@ -7,7 +7,7 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { DataProvider, useData } from './src/context/DataContext';
 import AppNavigator from './src/navigation/AppNavigator';
 
-const LOGO = require('./public/logo-sazamapp.png');
+const LOGO = require('./assets/logo-sazamapp-putih.png');
 
 const SplashView = () => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -43,9 +43,7 @@ const SplashView = () => {
           { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
         ]}
       >
-        <View style={styles.logoFrame}>
-          <Image source={LOGO} style={styles.logoImage} resizeMode="contain" />
-        </View>
+        <Image source={LOGO} style={styles.logoImage} resizeMode="contain" />
         <Text style={styles.appTitle}>SazamApp</Text>
         <Text style={styles.appTagline}>Pencatatan Keuangan Pribadi</Text>
       </Animated.View>
@@ -100,22 +98,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 32,
   },
-  logoFrame: {
+  logoImage: {
     width: 140,
     height: 140,
-    borderRadius: 32,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 22,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
-    overflow: 'hidden',
-  },
-  logoImage: {
-    width: 118,
-    height: 118,
-    borderRadius: 24,
+    marginBottom: 20,
   },
   appTitle: {
     fontSize: 30,

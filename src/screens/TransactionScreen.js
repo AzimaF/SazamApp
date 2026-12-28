@@ -74,7 +74,7 @@ const TransactionScreen = ({ navigation }) => {
 
       {/* Header */}
       <LinearGradient
-        colors={activeTab === 'income' ? theme.gradientSecondary : theme.gradientDanger}
+        colors={theme.gradientPrimary}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.header}
@@ -183,7 +183,7 @@ const TransactionScreen = ({ navigation }) => {
         activeOpacity={0.85}
       >
         <LinearGradient
-          colors={activeTab === 'income' ? ['#00B894', '#55EFC4'] : ['#E17055', '#FF7675']}
+          colors={theme.gradientPrimary}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.fab}
@@ -204,7 +204,7 @@ const TransactionScreen = ({ navigation }) => {
         }
         fields={activeTab === 'income' ? incomeFields : expenseFields}
         initialValues={editingItem}
-        gradient={activeTab === 'income' ? ['#00B894', '#55EFC4'] : ['#E17055', '#FF7675']}
+        gradient={theme.gradientPrimary}
       />
     </View>
   );
