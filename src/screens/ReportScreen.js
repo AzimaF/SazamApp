@@ -256,7 +256,8 @@ const ReportScreen = ({ navigation }) => {
       const payload = buildPayload();
       const response = await fetch(webhookTarget, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
         body: JSON.stringify(payload),
       });
 
@@ -264,6 +265,11 @@ const ReportScreen = ({ navigation }) => {
         Alert.alert(
           'Berhasil',
           `Laporan periode (${periodLabel}) berhasil dikirim ke tab baru "${payload.sheetName}" di Google Spreadsheet!`
+        );
+      } else if (response.status === 401 || response.status === 403) {
+        Alert.alert(
+          'Akses Ditolak (401)',
+          'Google Apps Script menolak akses tanpa login.\n\nSolusi:\n1. Di Apps Script → Terapkan → Kelola deployment → Edit → ubah "Yang memiliki akses" menjadi "Siapa saja (Anyone)".\n2. Jika akun kampus (@student.umj.ac.id) memblokir akses publik, gunakan akun Gmail pribadi (@gmail.com) untuk membuat Spreadsheet & Apps Script, lalu tempel link barunya di menu "Atur Link".'
         );
       } else {
         Alert.alert('Gagal Sinkronisasi', `Server merespons dengan status ${response.status}.`);
@@ -377,19 +383,24 @@ const ReportScreen = ({ navigation }) => {
       if (Platform.OS === 'web') {
         await Print.printAsync({ html });
       } else {
-        const { uri } = await Print.printToFileAsync({ html });
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(uri, {
-            mimeType: 'application/pdf',
-            dialogTitle: 'Ekspor Laporan Keuangan (PDF)',
-            UTI: 'com.adobe.pdf',
-          });
-        } else {
-          Alert.alert('PDF Dibuat', `File PDF tersimpan di: ${uri}`);
+        try {
+          const { uri } = await Print.printToFileAsync({ html });
+          if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(uri, {
+              mimeType: 'application/pdf',
+              dialogTitle: 'Simpan / Bagikan Laporan PDF',
+              UTI: 'com.adobe.pdf',
+            });
+          } else {
+            await Print.printAsync({ html });
+          }
+        } catch (fileErr) {
+          // Fallback ke dialog Cetak / Simpan sebagai PDF bawaan Android/iOS
+          await Print.printAsync({ html });
         }
       }
     } catch (error) {
-      Alert.alert('Gagal Ekspor PDF', 'Terjadi kesalahan saat membuat file PDF.');
+      Alert.alert('Gagal Ekspor PDF', `Terjadi kesalahan: ${error?.message || 'Tidak dapat membuat PDF.'}`);
     } finally {
       setIsExporting(false);
     }
@@ -442,16 +453,42 @@ const ReportScreen = ({ navigation }) => {
 
       const csvContent = lines.join('\n');
 
+      const fileName = `Laporan_SazamApp_${toYMD(new Date())}.csv`;
+
       if (Platform.OS === 'web') {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Laporan_SazamApp_${Date.now()}.csv`;
+        a.download = fileName;
         a.click();
         URL.revokeObjectURL(url);
+      } else if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
+        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+        if (permissions.granted) {
+          const uri = await FileSystem.StorageAccessFramework.createFileAsync(
+            permissions.directoryUri,
+            fileName,
+            'text/csv'
+          );
+          await FileSystem.writeAsStringAsync(uri, csvContent, {
+            encoding: FileSystem.EncodingType.UTF8,
+          });
+          Alert.alert('Berhasil Diunduh', `File "${fileName}" berhasil disimpan ke folder yang dipilih!`);
+        } else {
+          const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
+          await FileSystem.writeAsStringAsync(fileUri, csvContent, {
+            encoding: FileSystem.EncodingType.UTF8,
+          });
+          if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(fileUri, {
+              mimeType: 'text/csv',
+              dialogTitle: 'Simpan / Bagikan Laporan CSV',
+            });
+          }
+        }
       } else {
-        const fileUri = `${FileSystem.cacheDirectory}Laporan_SazamApp_${Date.now()}.csv`;
+        const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
         await FileSystem.writeAsStringAsync(fileUri, csvContent, {
           encoding: FileSystem.EncodingType.UTF8,
         });

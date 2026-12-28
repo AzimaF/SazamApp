@@ -86,7 +86,7 @@ const FinanceCard = ({ item, type, onEdit, onDelete, onTogglePaid, onPress }) =>
               onPress={() => onEdit(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons name="create-outline" size={16} color={theme.primary} />
+              <Ionicons name="pencil" size={16} color={theme.primary} />
             </TouchableOpacity>
           )}
 
