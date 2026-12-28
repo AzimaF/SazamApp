@@ -215,7 +215,12 @@ const InputModal = ({
             </LinearGradient>
 
             {/* Form */}
-            <ScrollView style={styles.form} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={styles.form}
+              contentContainerStyle={styles.formContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               {fields.map((field) => (
                 <View key={field.key} style={styles.fieldContainer}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>
@@ -318,7 +323,10 @@ const styles = StyleSheet.create({
   },
   form: {
     paddingHorizontal: 24,
+  },
+  formContent: {
     paddingTop: 20,
+    paddingBottom: 12,
   },
   fieldContainer: {
     marginBottom: 18,
@@ -415,7 +423,8 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingTop: 14,
+    paddingBottom: 24,
     gap: 12,
   },
   cancelButton: {

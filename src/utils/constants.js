@@ -34,6 +34,8 @@ export const STORAGE_KEYS = {
   THEME: '@sazam_theme',
   PROFILE_IMAGE: '@sazam_profile_image',
   USER_NAME: '@sazam_user_name',
+  SPREADSHEET_URL: '@sazam_spreadsheet_url',
+  SPREADSHEET_WEBHOOK: '@sazam_spreadsheet_webhook',
 };
 
 export const MONTHS = [

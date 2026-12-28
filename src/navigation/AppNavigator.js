@@ -14,6 +14,7 @@ import FinanceScreen from '../screens/FinanceScreen';
 import SettingScreen from '../screens/SettingScreen';
 import HistoryScreen from '../screens/HistoryScreen';
 import CollectionScreen from '../screens/CollectionScreen';
+import ReportScreen from '../screens/ReportScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -23,6 +24,7 @@ const DashboardStack = () => (
     <Stack.Screen name="DashboardMain" component={DashboardScreen} />
     <Stack.Screen name="History" component={HistoryScreen} />
     <Stack.Screen name="Collection" component={CollectionScreen} />
+    <Stack.Screen name="Report" component={ReportScreen} />
   </Stack.Navigator>
 );
 

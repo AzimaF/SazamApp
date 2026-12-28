@@ -19,7 +19,7 @@ const DashboardScreen = ({ navigation }) => {
     profileImage, userName, hideAmounts, toggleHideAmounts, deleteTransaction,
   } = useData();
 
-  const recentTransactions = transactions.slice(0, 5);
+  const recentTransactions = transactions.slice(0, 7);
 
   const quickAccess = [
     { icon: 'calendar', label: 'History', color: '#6C5CE7', screen: 'History' },
@@ -27,6 +27,7 @@ const DashboardScreen = ({ navigation }) => {
     { icon: 'people', label: 'Piutang', color: '#FDCB6E', screen: 'Collection', params: { type: 'receivable' } },
     { icon: 'alert-circle', label: 'Hutang', color: '#E17055', screen: 'Collection', params: { type: 'debt' } },
     { icon: 'wallet', label: 'Tabungan', color: '#00B894', screen: 'Collection', params: { type: 'savings' } },
+    { icon: 'document-text', label: 'Laporan', color: '#00CEC9', screen: 'Report' },
   ];
 
   return (
@@ -145,9 +146,9 @@ const DashboardScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Quick Access */}
+        {/* Menu Lainnya */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Akses Cepat</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Menu Lainnya</Text>
           <View style={styles.quickAccessGrid}>
             {quickAccess.map((item, index) => (
               <TouchableOpacity

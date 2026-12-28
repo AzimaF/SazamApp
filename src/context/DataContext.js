@@ -13,6 +13,8 @@ export const DataProvider = ({ children }) => {
   const [investments, setInvestments] = useState([]);
   const [profileImage, setProfileImage] = useState(null);
   const [userName, setUserName] = useState('User');
+  const [spreadsheetUrl, setSpreadsheetUrl] = useState('');
+  const [spreadsheetWebhook, setSpreadsheetWebhook] = useState('');
   const [hideAmounts, setHideAmounts] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -27,7 +29,7 @@ export const DataProvider = ({ children }) => {
   const loadAllData = async () => {
     setIsLoading(true);
     try {
-      const [txns, savs, dbts, rcvs, invs, pImg, uName] = await Promise.all([
+      const [txns, savs, dbts, rcvs, invs, pImg, uName, sheetUrl, sheetHook] = await Promise.all([
         loadData(STORAGE_KEYS.TRANSACTIONS, []),
         loadData(STORAGE_KEYS.SAVINGS, []),
         loadData(STORAGE_KEYS.DEBTS, []),
@@ -35,6 +37,8 @@ export const DataProvider = ({ children }) => {
         loadData(STORAGE_KEYS.INVESTMENTS, []),
         loadData(STORAGE_KEYS.PROFILE_IMAGE, null),
         loadData(STORAGE_KEYS.USER_NAME, 'User'),
+        loadData(STORAGE_KEYS.SPREADSHEET_URL, ''),
+        loadData(STORAGE_KEYS.SPREADSHEET_WEBHOOK, ''),
       ]);
       setTransactions(txns);
       setSavings(savs);
@@ -43,6 +47,8 @@ export const DataProvider = ({ children }) => {
       setInvestments(invs);
       setProfileImage(pImg);
       setUserName(uName);
+      setSpreadsheetUrl(sheetUrl);
+      setSpreadsheetWebhook(sheetHook);
     } catch (error) {
       console.error('Error loading data:', error);
     }
@@ -263,6 +269,17 @@ export const DataProvider = ({ children }) => {
     await saveData(STORAGE_KEYS.USER_NAME, name);
   }, []);
 
+  const updateSpreadsheetConfig = useCallback(async (url, webhook) => {
+    const cleanUrl = (url || '').trim();
+    const cleanHook = (webhook || '').trim();
+    setSpreadsheetUrl(cleanUrl);
+    setSpreadsheetWebhook(cleanHook);
+    await Promise.all([
+      saveData(STORAGE_KEYS.SPREADSHEET_URL, cleanUrl),
+      saveData(STORAGE_KEYS.SPREADSHEET_WEBHOOK, cleanHook),
+    ]);
+  }, []);
+
   // === COMPUTED VALUES ===
   const totalIncome = transactions
     .filter((t) => t.type === CATEGORIES.INCOME)
@@ -288,6 +305,8 @@ export const DataProvider = ({ children }) => {
     investments,
     profileImage,
     userName,
+    spreadsheetUrl,
+    spreadsheetWebhook,
     hideAmounts,
     toggleHideAmounts,
     isLoading,
@@ -322,6 +341,7 @@ export const DataProvider = ({ children }) => {
     // Profile actions
     updateProfileImage,
     updateUserName,
+    updateSpreadsheetConfig,
 
     // Computed
     totalIncome,
