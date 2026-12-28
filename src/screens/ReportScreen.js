@@ -129,9 +129,18 @@ const ReportScreen = ({ navigation }) => {
   const [endDate, setEndDate] = useState(now);
   const [pickingField, setPickingField] = useState(null); // 'start' | 'end' | null
 
+  const initialSheetUrl =
+    spreadsheetUrl && !spreadsheetUrl.includes('1_Aq86wyY_9oEHDUrwpBxlzTb5iZzfCDowS1yeuWG3zQ')
+      ? spreadsheetUrl
+      : DEFAULT_SPREADSHEET_URL;
+  const initialWebhook =
+    spreadsheetWebhook && !spreadsheetWebhook.includes('student.umj.ac.id')
+      ? spreadsheetWebhook
+      : DEFAULT_SPREADSHEET_WEBHOOK;
+
   const [showSheetSettings, setShowSheetSettings] = useState(false);
-  const [urlInput, setUrlInput] = useState(spreadsheetUrl || DEFAULT_SPREADSHEET_URL);
-  const [webhookInput, setWebhookInput] = useState(spreadsheetWebhook || DEFAULT_SPREADSHEET_WEBHOOK);
+  const [urlInput, setUrlInput] = useState(initialSheetUrl);
+  const [webhookInput, setWebhookInput] = useState(initialWebhook);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -198,8 +207,8 @@ const ReportScreen = ({ navigation }) => {
     ? 'Semua Waktu'
     : `${formatDate(startDate)} - ${formatDate(endDate)}`;
 
-  const activeSheetUrl = (urlInput || spreadsheetUrl || DEFAULT_SPREADSHEET_URL).trim();
-  const activeWebhook = (webhookInput || spreadsheetWebhook || DEFAULT_SPREADSHEET_WEBHOOK).trim();
+  const activeSheetUrl = (urlInput || initialSheetUrl).trim();
+  const activeWebhook = (webhookInput || initialWebhook).trim();
 
   const buildPayload = () => {
     const timeTag = `${String(new Date().getHours()).padStart(2, '0')}${String(new Date().getMinutes()).padStart(2, '0')}`;
