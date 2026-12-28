@@ -147,6 +147,14 @@ const InlineDatePicker = ({ value, onChange, accentColor, theme }) => {
   );
 };
 
+const formatThousands = (val) => {
+  const digits = String(val || '').replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+const stripNonDigits = (val) => String(val || '').replace(/\D/g, '');
+
 const InputModal = ({
   visible,
   onClose,
@@ -164,7 +172,10 @@ const InputModal = ({
       const defaults = {};
       fields.forEach((f) => {
         if (initialValues && initialValues[f.key] !== undefined && initialValues[f.key] !== null) {
-          defaults[f.key] = String(initialValues[f.key]);
+          defaults[f.key] =
+            f.keyboardType === 'numeric'
+              ? formatThousands(initialValues[f.key])
+              : String(initialValues[f.key]);
         } else if (f.type === 'date') {
           defaults[f.key] = new Date().toISOString();
         } else {
@@ -176,9 +187,21 @@ const InputModal = ({
   }, [visible, initialValues]);
 
   const handleSubmit = () => {
-    const hasEmpty = fields.some((f) => f.required && !String(values[f.key] || '').trim());
+    const hasEmpty = fields.some((f) => {
+      if (!f.required) return false;
+      const raw = f.keyboardType === 'numeric' ? stripNonDigits(values[f.key]) : String(values[f.key] || '').trim();
+      return !raw;
+    });
     if (hasEmpty) return;
-    onSubmit(values);
+
+    const cleaned = { ...values };
+    fields.forEach((f) => {
+      if (f.keyboardType === 'numeric') {
+        cleaned[f.key] = stripNonDigits(values[f.key]);
+      }
+    });
+
+    onSubmit(cleaned);
     setValues({});
     onClose();
   };
@@ -253,7 +276,12 @@ const InputModal = ({
                         placeholderTextColor={theme.textTertiary}
                         keyboardType={field.keyboardType || 'default'}
                         value={values[field.key] || ''}
-                        onChangeText={(text) => setValues({ ...values, [field.key]: text })}
+                        onChangeText={(text) =>
+                          setValues({
+                            ...values,
+                            [field.key]: field.keyboardType === 'numeric' ? formatThousands(text) : text,
+                          })
+                        }
                         multiline={field.multiline}
                         numberOfLines={field.multiline ? 3 : 1}
                       />
