@@ -11,6 +11,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useTheme } from '../context/ThemeContext';
 import { useData } from '../context/DataContext';
 import { formatCurrency, formatDateFull, formatDate } from '../utils/formatters';
+import { loadData, saveData } from '../utils/storage';
 import {
   CATEGORIES,
   DEFAULT_SPREADSHEET_URL,
@@ -464,17 +465,42 @@ const ReportScreen = ({ navigation }) => {
         a.click();
         URL.revokeObjectURL(url);
       } else if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
-        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
-        if (permissions.granted) {
-          const uri = await FileSystem.StorageAccessFramework.createFileAsync(
-            permissions.directoryUri,
-            fileName,
-            'text/csv'
-          );
-          await FileSystem.writeAsStringAsync(uri, csvContent, {
-            encoding: FileSystem.EncodingType.UTF8,
-          });
-          Alert.alert('Berhasil Diunduh', `File "${fileName}" berhasil disimpan ke folder yang dipilih!`);
+        let savedDir = await loadData('@sazam_export_dir', null);
+        if (!savedDir) {
+          const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+          if (permissions.granted) {
+            savedDir = permissions.directoryUri;
+            await saveData('@sazam_export_dir', savedDir);
+          }
+        }
+
+        if (savedDir) {
+          try {
+            const uri = await FileSystem.StorageAccessFramework.createFileAsync(
+              savedDir,
+              fileName,
+              'text/csv'
+            );
+            await FileSystem.writeAsStringAsync(uri, csvContent, {
+              encoding: FileSystem.EncodingType.UTF8,
+            });
+            Alert.alert('Berhasil Diunduh', `File "${fileName}" berhasil disimpan!`);
+          } catch (saveErr) {
+            // Jika izin folder lama kedaluwarsa, minta ulang sekali
+            const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+            if (permissions.granted) {
+              await saveData('@sazam_export_dir', permissions.directoryUri);
+              const uri = await FileSystem.StorageAccessFramework.createFileAsync(
+                permissions.directoryUri,
+                fileName,
+                'text/csv'
+              );
+              await FileSystem.writeAsStringAsync(uri, csvContent, {
+                encoding: FileSystem.EncodingType.UTF8,
+              });
+              Alert.alert('Berhasil Diunduh', `File "${fileName}" berhasil disimpan!`);
+            }
+          }
         } else {
           const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
           await FileSystem.writeAsStringAsync(fileUri, csvContent, {

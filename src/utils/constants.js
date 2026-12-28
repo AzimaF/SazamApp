@@ -46,7 +46,7 @@ export const MONTHS = [
 export const APP_VERSION = '1.0.0';
 
 export const DEFAULT_SPREADSHEET_URL =
-  'https://docs.google.com/spreadsheets/d/1_Aq86wyY_9oEHDUrwpBxlzTb5iZzfCDowS1yeuWG3zQ/edit?usp=sharing';
+  'https://docs.google.com/spreadsheets/d/15nGByQcALX60NcoNnmKujE1Z0AdiG3Znqim87jq9wdk/edit?usp=sharing';
 
 export const DEFAULT_SPREADSHEET_WEBHOOK =
-  'https://script.google.com/a/macros/student.umj.ac.id/s/AKfycbzYWdxQTPfUzFUfsKgi2YXbrq0hsabCxG-0dtkTIEwVLisU8v7SnGPGPFaXB9qaA9eaeQ/exec';
+  'https://script.google.com/macros/s/AKfycbyEp3K-5WO7tDlzzQfKZ7mNUgbaL8L5gAdf7e1Y1If53fI2mQM1sIuF5DkUBhEVW_gkqg/exec';
