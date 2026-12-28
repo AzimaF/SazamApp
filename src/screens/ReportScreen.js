@@ -17,6 +17,93 @@ import {
   DEFAULT_SPREADSHEET_WEBHOOK,
 } from '../utils/constants';
 
+const MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+const MiniCalendar = ({ selectedDate, onSelect, theme }) => {
+  const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
+  const [viewMonth, setViewMonth] = useState(selectedDate.getMonth());
+
+  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  const cells = [];
+  for (let i = 0; i < firstDayOfMonth; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const changeMonth = (delta) => {
+    let m = viewMonth + delta;
+    let y = viewYear;
+    if (m > 11) { m = 0; y++; }
+    if (m < 0) { m = 11; y--; }
+    setViewMonth(m);
+    setViewYear(y);
+  };
+
+  const isSameDay = (day) =>
+    day &&
+    selectedDate.getDate() === day &&
+    selectedDate.getMonth() === viewMonth &&
+    selectedDate.getFullYear() === viewYear;
+
+  return (
+    <View style={[styles.calendarBox, { backgroundColor: theme.background, borderColor: theme.border }]}>
+      <View style={styles.calendarHeader}>
+        <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.calNavBtn}>
+          <Ionicons name="chevron-back" size={18} color={theme.text} />
+        </TouchableOpacity>
+        <Text style={[styles.calMonthTitle, { color: theme.text }]}>
+          {MONTH_NAMES[viewMonth]} {viewYear}
+        </Text>
+        <TouchableOpacity onPress={() => changeMonth(1)} style={styles.calNavBtn}>
+          <Ionicons name="chevron-forward" size={18} color={theme.text} />
+        </TouchableOpacity>
+      </View>
+      <View style={styles.weekdayRow}>
+        {WEEKDAYS.map((w) => (
+          <Text key={w} style={[styles.weekdayLabel, { color: theme.textSecondary }]}>{w}</Text>
+        ))}
+      </View>
+      <View style={styles.daysGrid}>
+        {cells.map((day, idx) => {
+          const active = isSameDay(day);
+          return (
+            <TouchableOpacity
+              key={idx}
+              disabled={!day}
+              style={[
+                styles.dayCell,
+                active && { backgroundColor: theme.primary, borderRadius: 10 },
+              ]}
+              onPress={() => onSelect(new Date(viewYear, viewMonth, day, 12, 0, 0))}
+            >
+              <Text
+                style={[
+                  styles.dayCellText,
+                  { color: active ? '#FFFFFF' : theme.text },
+                  !day && { opacity: 0 },
+                ]}
+              >
+                {day || ''}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
+
+const toYMD = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 const ReportScreen = ({ navigation }) => {
   const { theme } = useTheme();
   const {
@@ -25,13 +112,6 @@ const ReportScreen = ({ navigation }) => {
     debts,
     receivables,
     investments,
-    totalIncome,
-    totalExpense,
-    balance,
-    totalSavings,
-    totalDebts,
-    totalReceivables,
-    totalInvestments,
     hideAmounts,
     toggleHideAmounts,
     spreadsheetUrl,
@@ -39,7 +119,15 @@ const ReportScreen = ({ navigation }) => {
     updateSpreadsheetConfig,
   } = useData();
 
+  const now = new Date();
+  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+
   const [activeTab, setActiveTab] = useState('laba_rugi');
+  const [useAllDates, setUseAllDates] = useState(false);
+  const [startDate, setStartDate] = useState(firstOfMonth);
+  const [endDate, setEndDate] = useState(now);
+  const [pickingField, setPickingField] = useState(null); // 'start' | 'end' | null
+
   const [showSheetSettings, setShowSheetSettings] = useState(false);
   const [urlInput, setUrlInput] = useState(spreadsheetUrl || DEFAULT_SPREADSHEET_URL);
   const [webhookInput, setWebhookInput] = useState(spreadsheetWebhook || DEFAULT_SPREADSHEET_WEBHOOK);
@@ -48,61 +136,115 @@ const ReportScreen = ({ navigation }) => {
 
   const fmt = (val) => (hideAmounts ? 'Rp ••••••' : formatCurrency(val));
 
-  // === 1. LABA RUGI ===
-  const netProfit = totalIncome - totalExpense;
-  const profitMargin = totalIncome > 0 ? ((netProfit / totalIncome) * 100).toFixed(1) : '0.0';
+  // Filter helper by date range
+  const inRange = (isoDate) => {
+    if (useAllDates) return true;
+    const d = new Date(isoDate);
+    if (isNaN(d.getTime())) return true;
+    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 0, 0, 0);
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), 23, 59, 59, 999);
+    return d >= start && d <= end;
+  };
 
-  // === 2. ARUS KAS ===
+  const filteredTransactions = useMemo(
+    () => transactions.filter((t) => inRange(t.date)),
+    [transactions, useAllDates, startDate, endDate]
+  );
+  const filteredSavings = useMemo(
+    () => savings.filter((s) => inRange(s.date)),
+    [savings, useAllDates, startDate, endDate]
+  );
+  const filteredDebts = useMemo(
+    () => debts.filter((d) => inRange(d.date)),
+    [debts, useAllDates, startDate, endDate]
+  );
+  const filteredReceivables = useMemo(
+    () => receivables.filter((r) => inRange(r.date)),
+    [receivables, useAllDates, startDate, endDate]
+  );
+  const filteredInvestments = useMemo(
+    () => investments.filter((i) => inRange(i.date)),
+    [investments, useAllDates, startDate, endDate]
+  );
+
+  // Totals for selected range
   const cashInTransactions = useMemo(
-    () => transactions.filter((t) => t.type === CATEGORIES.INCOME),
-    [transactions]
+    () => filteredTransactions.filter((t) => t.type === CATEGORIES.INCOME),
+    [filteredTransactions]
   );
   const cashOutTransactions = useMemo(
-    () => transactions.filter((t) => t.type === CATEGORIES.EXPENSE),
-    [transactions]
+    () => filteredTransactions.filter((t) => t.type === CATEGORIES.EXPENSE),
+    [filteredTransactions]
   );
-  const netCashFlow = totalIncome - totalExpense;
 
-  // === 3. NERACA ===
-  const kasSaldo = Math.max(balance, 0);
+  const totalIncome = cashInTransactions.reduce((sum, t) => sum + t.nominal, 0);
+  const totalExpense = cashOutTransactions.reduce((sum, t) => sum + t.nominal, 0);
+  const netProfit = totalIncome - totalExpense;
+  const profitMargin = totalIncome > 0 ? ((netProfit / totalIncome) * 100).toFixed(1) : '0.0';
+  const netCashFlow = netProfit;
+
+  const totalSavings = filteredSavings.reduce((sum, s) => sum + s.nominal, 0);
+  const totalDebts = filteredDebts.filter((d) => !d.isPaid).reduce((sum, d) => sum + d.nominal, 0);
+  const totalReceivables = filteredReceivables.filter((r) => !r.isPaid).reduce((sum, r) => sum + r.nominal, 0);
+  const totalInvestments = filteredInvestments.reduce((sum, i) => sum + i.nominal, 0);
+
+  const kasSaldo = Math.max(netProfit, 0);
   const totalAssets = kasSaldo + totalSavings + totalInvestments + totalReceivables;
   const totalLiabilities = totalDebts;
   const netEquity = totalAssets - totalLiabilities;
 
+  const periodLabel = useAllDates
+    ? 'Semua Waktu'
+    : `${formatDate(startDate)} - ${formatDate(endDate)}`;
+
   const activeSheetUrl = (urlInput || spreadsheetUrl || DEFAULT_SPREADSHEET_URL).trim();
   const activeWebhook = (webhookInput || spreadsheetWebhook || DEFAULT_SPREADSHEET_WEBHOOK).trim();
 
-  const buildPayload = () => ({
-    tanggal: new Date().toISOString(),
-    labaRugi: {
-      pemasukan: totalIncome,
-      pengeluaran: totalExpense,
-      labaBersih: netProfit,
-      marginPersen: profitMargin,
-    },
-    arusKas: {
-      kasMasuk: totalIncome,
-      kasKeluar: totalExpense,
-      arusKasBersih: netCashFlow,
-      jumlahTransaksi: transactions.length,
-    },
-    neraca: {
-      kasSaldo,
-      tabungan: totalSavings,
-      investasi: totalInvestments,
-      piutang: totalReceivables,
-      totalAset: totalAssets,
-      hutang: totalLiabilities,
-      ekuitasBersih: netEquity,
-    },
-    detail: {
-      transactions,
-      savings,
-      debts,
-      receivables,
-      investments,
-    },
-  });
+  const buildPayload = () => {
+    const timeTag = `${String(new Date().getHours()).padStart(2, '0')}${String(new Date().getMinutes()).padStart(2, '0')}`;
+    const sheetName = useAllDates
+      ? `Laporan_Semua_${toYMD(new Date())}_${timeTag}`
+      : `Laporan_${toYMD(startDate)}_sd_${toYMD(endDate)}`;
+
+    return {
+      createNewTab: true,
+      sheetName,
+      periode: {
+        label: periodLabel,
+        dari: useAllDates ? 'Semua' : toYMD(startDate),
+        sampai: useAllDates ? 'Semua' : toYMD(endDate),
+      },
+      tanggal: new Date().toISOString(),
+      labaRugi: {
+        pemasukan: totalIncome,
+        pengeluaran: totalExpense,
+        labaBersih: netProfit,
+        marginPersen: profitMargin,
+      },
+      arusKas: {
+        kasMasuk: totalIncome,
+        kasKeluar: totalExpense,
+        arusKasBersih: netCashFlow,
+        jumlahTransaksi: filteredTransactions.length,
+      },
+      neraca: {
+        kasSaldo,
+        tabungan: totalSavings,
+        investasi: totalInvestments,
+        piutang: totalReceivables,
+        totalAset: totalAssets,
+        hutang: totalLiabilities,
+        ekuitasBersih: netEquity,
+      },
+      detail: {
+        transactions: filteredTransactions,
+        savings: filteredSavings,
+        debts: filteredDebts,
+        receivables: filteredReceivables,
+        investments: filteredInvestments,
+      },
+    };
+  };
 
   const syncWithWebhook = async (webhookTarget) => {
     if (!webhookTarget) {
@@ -111,14 +253,18 @@ const ReportScreen = ({ navigation }) => {
     }
     setIsSyncing(true);
     try {
+      const payload = buildPayload();
       const response = await fetch(webhookTarget, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload()),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
-        Alert.alert('Berhasil', 'Semua data laporan keuangan berhasil disinkronkan ke Google Spreadsheet!');
+        Alert.alert(
+          'Berhasil',
+          `Laporan periode (${periodLabel}) berhasil dikirim ke tab baru "${payload.sheetName}" di Google Spreadsheet!`
+        );
       } else {
         Alert.alert('Gagal Sinkronisasi', `Server merespons dengan status ${response.status}.`);
       }
@@ -157,7 +303,7 @@ const ReportScreen = ({ navigation }) => {
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
-      const txRows = transactions
+      const txRows = filteredTransactions
         .map(
           (t) => `
           <tr>
@@ -178,7 +324,7 @@ const ReportScreen = ({ navigation }) => {
             <style>
               body { font-family: Helvetica, Arial, sans-serif; padding: 24px; color: #2D3436; }
               h1 { color: #6C5CE7; margin-bottom: 4px; }
-              .subtitle { color: #636E72; font-size: 13px; margin-bottom: 20px; }
+              .subtitle { color: #636E72; font-size: 13px; margin-bottom: 18px; }
               h2 { font-size: 16px; border-bottom: 2px solid #6C5CE7; padding-bottom: 4px; margin-top: 22px; }
               table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
               th, td { border: 1px solid #DFE6E9; padding: 8px 10px; text-align: left; }
@@ -188,7 +334,7 @@ const ReportScreen = ({ navigation }) => {
           </head>
           <body>
             <h1>SazamApp — Laporan Keuangan</h1>
-            <div class="subtitle">Dicetak pada: ${formatDateFull(new Date())}</div>
+            <div class="subtitle">Periode: <b>${periodLabel}</b> • Dicetak: ${formatDateFull(new Date())}</div>
 
             <h2>1. Laporan Laba Rugi</h2>
             <table>
@@ -215,13 +361,13 @@ const ReportScreen = ({ navigation }) => {
               <tr class="total"><td>Ekuitas / Kekayaan Bersih</td><td style="text-align:right">${formatCurrency(netEquity)}</td></tr>
             </table>
 
-            <h2>4. Rincian Transaksi (${transactions.length})</h2>
+            <h2>4. Rincian Transaksi (${filteredTransactions.length})</h2>
             <table>
               <thead>
                 <tr><th>Tanggal</th><th>Tipe</th><th>Deskripsi</th><th style="text-align:right">Nominal</th></tr>
               </thead>
               <tbody>
-                ${txRows || '<tr><td colspan="4" style="text-align:center">Belum ada transaksi</td></tr>'}
+                ${txRows || '<tr><td colspan="4" style="text-align:center">Belum ada transaksi pada periode ini</td></tr>'}
               </tbody>
             </table>
           </body>
@@ -256,6 +402,7 @@ const ReportScreen = ({ navigation }) => {
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const lines = [
         'LAPORAN KEUANGAN SAZAMAPP',
+        `Periode,${esc(periodLabel)}`,
         `Tanggal Cetak,${esc(formatDateFull(new Date()))}`,
         '',
         '=== LABA RUGI ===',
@@ -283,7 +430,7 @@ const ReportScreen = ({ navigation }) => {
         '',
         '=== RINCIAN TRANSAKSI ===',
         'Tanggal,Tipe,Deskripsi,Nominal',
-        ...transactions.map((t) =>
+        ...filteredTransactions.map((t) =>
           [
             esc(formatDate(t.date)),
             esc(t.type === CATEGORIES.INCOME ? 'Pemasukan' : 'Pengeluaran'),
@@ -331,11 +478,13 @@ const ReportScreen = ({ navigation }) => {
     { key: 'neraca', label: 'Neraca' },
   ];
 
-  const renderCardHeader = (title, subtitle) => (
+  const renderCardHeader = (title) => (
     <View style={styles.cardHeaderRow}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
-        <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+        <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>
+          Periode: {periodLabel}
+        </Text>
       </View>
       <TouchableOpacity
         onPress={toggleHideAmounts}
@@ -387,10 +536,106 @@ const ReportScreen = ({ navigation }) => {
       </LinearGradient>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* RENTANG TANGGAL */}
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <View style={styles.rangeHeaderRow}>
+            <Text style={[styles.rangeTitle, { color: theme.text }]}>Rentang Tanggal</Text>
+            <View style={styles.rangeModeRow}>
+              <TouchableOpacity
+                style={[
+                  styles.modeChip,
+                  !useAllDates && { backgroundColor: theme.primary, borderColor: theme.primary },
+                  useAllDates && { borderColor: theme.border },
+                ]}
+                onPress={() => setUseAllDates(false)}
+              >
+                <Text style={[styles.modeChipText, { color: !useAllDates ? '#FFF' : theme.textSecondary }]}>
+                  Rentang
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.modeChip,
+                  useAllDates && { backgroundColor: theme.primary, borderColor: theme.primary },
+                  !useAllDates && { borderColor: theme.border },
+                ]}
+                onPress={() => {
+                  setUseAllDates(true);
+                  setPickingField(null);
+                }}
+              >
+                <Text style={[styles.modeChipText, { color: useAllDates ? '#FFF' : theme.textSecondary }]}>
+                  Semua
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {!useAllDates && (
+            <>
+              <View style={styles.dateRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.dateBox,
+                    {
+                      backgroundColor: theme.background,
+                      borderColor: pickingField === 'start' ? theme.primary : theme.border,
+                    },
+                  ]}
+                  onPress={() => setPickingField(pickingField === 'start' ? null : 'start')}
+                >
+                  <Text style={[styles.dateBoxLabel, { color: theme.textSecondary }]}>Dari</Text>
+                  <Text style={[styles.dateBoxValue, { color: theme.text }]}>{formatDate(startDate)}</Text>
+                </TouchableOpacity>
+
+                <Ionicons name="arrow-forward" size={16} color={theme.textTertiary} />
+
+                <TouchableOpacity
+                  style={[
+                    styles.dateBox,
+                    {
+                      backgroundColor: theme.background,
+                      borderColor: pickingField === 'end' ? theme.primary : theme.border,
+                    },
+                  ]}
+                  onPress={() => setPickingField(pickingField === 'end' ? null : 'end')}
+                >
+                  <Text style={[styles.dateBoxLabel, { color: theme.textSecondary }]}>Sampai</Text>
+                  <Text style={[styles.dateBoxValue, { color: theme.text }]}>{formatDate(endDate)}</Text>
+                </TouchableOpacity>
+              </View>
+
+              {pickingField === 'start' && (
+                <MiniCalendar
+                  selectedDate={startDate}
+                  theme={theme}
+                  onSelect={(d) => {
+                    setStartDate(d);
+                    if (d > endDate) setEndDate(d);
+                    setPickingField(null);
+                  }}
+                />
+              )}
+
+              {pickingField === 'end' && (
+                <MiniCalendar
+                  selectedDate={endDate}
+                  theme={theme}
+                  onSelect={(d) => {
+                    setEndDate(d);
+                    if (d < startDate) setStartDate(d);
+                    setPickingField(null);
+                  }}
+                />
+              )}
+            </>
+          )}
+        </View>
+
         {/* TAB 1: LABA RUGI */}
         {activeTab === 'laba_rugi' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            {renderCardHeader('Laporan Laba Rugi', `Per ${formatDateFull(new Date())}`)}
+            {renderCardHeader('Laporan Laba Rugi')}
 
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
               <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>Total Pendapatan (Pemasukan)</Text>
@@ -419,7 +664,7 @@ const ReportScreen = ({ navigation }) => {
         {/* TAB 2: ARUS KAS */}
         {activeTab === 'arus_kas' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            {renderCardHeader('Laporan Arus Kas', 'Ringkasan kas masuk & kas keluar')}
+            {renderCardHeader('Laporan Arus Kas')}
 
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
               <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>
@@ -445,7 +690,7 @@ const ReportScreen = ({ navigation }) => {
         {/* TAB 3: NERACA */}
         {activeTab === 'neraca' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            {renderCardHeader('Laporan Neraca', 'Posisi Aset, Kewajiban, dan Ekuitas')}
+            {renderCardHeader('Laporan Neraca')}
 
             <Text style={[styles.groupTitle, { color: '#00B894' }]}>ASET</Text>
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
@@ -488,7 +733,7 @@ const ReportScreen = ({ navigation }) => {
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <Text style={[styles.cardTitle, { color: theme.text }]}>Ekspor Laporan (Offline)</Text>
           <Text style={[styles.cardSubtitle, { color: theme.textSecondary, marginBottom: 12 }]}>
-            Simpan atau bagikan laporan dalam format PDF atau CSV
+            Simpan atau bagikan laporan periode ini dalam format PDF atau CSV
           </Text>
           <View style={styles.btnRow}>
             <TouchableOpacity
@@ -511,13 +756,13 @@ const ReportScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* INTEGRASI GOOGLE SPREADSHEET (ONLINE) */}
+        {/* INTEGRASI GOOGLE SPREADSHEET (ONLINE — TAB BARU) */}
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.sheetHeaderRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: theme.text }]}>Google Spreadsheet (Online)</Text>
               <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>
-                Sinkronkan seluruh laporan ke Spreadsheet Anda
+                Membuat tab baru tanpa menimpa isi sebelumnya
               </Text>
             </View>
             <TouchableOpacity
@@ -567,7 +812,7 @@ const ReportScreen = ({ navigation }) => {
                 disabled={isSyncing}
               >
                 <Ionicons name="sync-outline" size={16} color="#FFF" />
-                <Text style={styles.saveSyncText}>Simpan Link & Sinkronkan Semua</Text>
+                <Text style={styles.saveSyncText}>Simpan Link & Sinkronkan ke Tab Baru</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -588,7 +833,7 @@ const ReportScreen = ({ navigation }) => {
               ) : (
                 <>
                   <Ionicons name="cloud-upload-outline" size={18} color="#FFF" />
-                  <Text style={styles.syncBtnText}>Kirim ke Spreadsheet (Online)</Text>
+                  <Text style={styles.syncBtnText}>Kirim ke Tab Baru Spreadsheet</Text>
                 </>
               )}
             </LinearGradient>
@@ -674,6 +919,71 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 3,
   },
+  rangeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  rangeTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  rangeModeRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  modeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  modeChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dateBox: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
+  dateBoxLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  dateBoxValue: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  calendarBox: {
+    marginTop: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  calNavBtn: { padding: 6 },
+  calMonthTitle: { fontSize: 13, fontWeight: '700' },
+  weekdayRow: { flexDirection: 'row', marginBottom: 4 },
+  weekdayLabel: { width: '14.28%', textAlign: 'center', fontSize: 11, fontWeight: '600' },
+  daysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  dayCell: { width: '14.28%', height: 32, alignItems: 'center', justifyContent: 'center' },
+  dayCellText: { fontSize: 12, fontWeight: '600' },
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
