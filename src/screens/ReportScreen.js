@@ -1,14 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Alert, Linking, StatusBar, ActivityIndicator,
+  Alert, Linking, StatusBar, ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useData } from '../context/DataContext';
 import { formatCurrency, formatDateFull } from '../utils/formatters';
-import { CATEGORIES } from '../utils/constants';
+import {
+  CATEGORIES,
+  DEFAULT_SPREADSHEET_URL,
+  DEFAULT_SPREADSHEET_WEBHOOK,
+} from '../utils/constants';
 
 const ReportScreen = ({ navigation }) => {
   const { theme } = useTheme();
@@ -25,12 +29,9 @@ const ReportScreen = ({ navigation }) => {
     toggleHideAmounts,
     spreadsheetUrl,
     spreadsheetWebhook,
-    updateSpreadsheetConfig,
   } = useData();
 
   const [activeTab, setActiveTab] = useState('laba_rugi');
-  const [urlInput, setUrlInput] = useState(spreadsheetUrl || '');
-  const [webhookInput, setWebhookInput] = useState(spreadsheetWebhook || '');
   const [isSyncing, setIsSyncing] = useState(false);
 
   const fmt = (val) => (hideAmounts ? 'Rp ••••••' : formatCurrency(val));
@@ -56,39 +57,21 @@ const ReportScreen = ({ navigation }) => {
   const totalLiabilities = totalDebts;
   const netEquity = totalAssets - totalLiabilities;
 
-  const handleSaveLinks = async () => {
-    await updateSpreadsheetConfig(urlInput, webhookInput);
-    Alert.alert('Tersimpan', 'Link Spreadsheet berhasil disimpan.');
-  };
+  const activeSheetUrl = spreadsheetUrl || DEFAULT_SPREADSHEET_URL;
+  const activeWebhook = spreadsheetWebhook || DEFAULT_SPREADSHEET_WEBHOOK;
 
   const handleOpenSpreadsheet = async () => {
-    const target = (urlInput || spreadsheetUrl || '').trim();
-    if (!target) {
-      Alert.alert('Link Belum Diisi', 'Masukkan link Google Spreadsheet Anda terlebih dahulu.');
-      return;
-    }
     try {
-      const supported = await Linking.canOpenURL(target);
-      if (supported) {
-        await Linking.openURL(target);
-      } else {
-        Alert.alert('URL Tidak Valid', 'Pastikan link diawali dengan https://');
-      }
+      await Linking.openURL(activeSheetUrl);
     } catch (err) {
-      Alert.alert('Gagal Membuka', 'Tidak dapat membuka link Spreadsheet.');
+      Alert.alert(
+        'Butuh Koneksi Internet',
+        'Tidak dapat membuka Google Spreadsheet. Pastikan perangkat terhubung ke internet.'
+      );
     }
   };
 
   const handleSyncToSpreadsheet = async () => {
-    const webhook = (webhookInput || spreadsheetWebhook || '').trim();
-    if (!webhook) {
-      Alert.alert(
-        'Webhook Belum Diisi',
-        'Masukkan URL Google Apps Script Web App untuk mengirim laporan otomatis ke Spreadsheet.'
-      );
-      return;
-    }
-
     setIsSyncing(true);
     try {
       const payload = {
@@ -116,7 +99,7 @@ const ReportScreen = ({ navigation }) => {
         },
       };
 
-      const response = await fetch(webhook, {
+      const response = await fetch(activeWebhook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -128,7 +111,10 @@ const ReportScreen = ({ navigation }) => {
         Alert.alert('Gagal Sinkronisasi', `Server merespons dengan status ${response.status}.`);
       }
     } catch (error) {
-      Alert.alert('Error', 'Gagal mengirim data. Pastikan URL Apps Script benar dan dapat diakses.');
+      Alert.alert(
+        'Sedang Offline',
+        'Tidak ada koneksi internet. Data tetap aman tersimpan offline di HP, silakan aktifkan internet untuk sinkronisasi ke Google Spreadsheet.'
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -139,6 +125,26 @@ const ReportScreen = ({ navigation }) => {
     { key: 'arus_kas', label: 'Arus Kas' },
     { key: 'neraca', label: 'Neraca' },
   ];
+
+  const renderCardHeader = (title, subtitle) => (
+    <View style={styles.cardHeaderRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
+        <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+      </View>
+      <TouchableOpacity
+        onPress={toggleHideAmounts}
+        style={[styles.eyeButton, { backgroundColor: theme.background }]}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      >
+        <Ionicons
+          name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+          size={20}
+          color={theme.textSecondary}
+        />
+      </TouchableOpacity>
+    </View>
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -156,13 +162,7 @@ const ReportScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color="#FFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Laporan Keuangan</Text>
-          <TouchableOpacity onPress={toggleHideAmounts} style={styles.iconBtn}>
-            <Ionicons
-              name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
-              size={22}
-              color="#FFF"
-            />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
 
         {/* Sub-tabs */}
@@ -185,10 +185,7 @@ const ReportScreen = ({ navigation }) => {
         {/* TAB 1: LABA RUGI */}
         {activeTab === 'laba_rugi' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Laporan Laba Rugi</Text>
-            <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>
-              Per {formatDateFull(new Date())}
-            </Text>
+            {renderCardHeader('Laporan Laba Rugi', `Per ${formatDateFull(new Date())}`)}
 
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
               <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>Total Pendapatan (Pemasukan)</Text>
@@ -217,10 +214,7 @@ const ReportScreen = ({ navigation }) => {
         {/* TAB 2: ARUS KAS */}
         {activeTab === 'arus_kas' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Laporan Arus Kas</Text>
-            <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>
-              Ringkasan kas masuk & kas keluar
-            </Text>
+            {renderCardHeader('Laporan Arus Kas', 'Ringkasan kas masuk & kas keluar')}
 
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
               <Text style={[styles.rowLabel, { color: theme.textSecondary }]}>
@@ -246,10 +240,7 @@ const ReportScreen = ({ navigation }) => {
         {/* TAB 3: NERACA */}
         {activeTab === 'neraca' && (
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Laporan Neraca</Text>
-            <Text style={[styles.cardSubtitle, { color: theme.textSecondary }]}>
-              Posisi Aset, Kewajiban, dan Ekuitas
-            </Text>
+            {renderCardHeader('Laporan Neraca', 'Posisi Aset, Kewajiban, dan Ekuitas')}
 
             <Text style={[styles.groupTitle, { color: '#00B894' }]}>ASET</Text>
             <View style={[styles.row, { borderBottomColor: theme.divider }]}>
@@ -288,64 +279,8 @@ const ReportScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* INTEGRASI GOOGLE SPREADSHEET */}
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View style={styles.sheetHeader}>
-            <View style={[styles.sheetIcon, { backgroundColor: '#00B89420' }]}>
-              <Ionicons name="document-text" size={22} color="#00B894" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.text, marginBottom: 2 }]}>
-                Integrasi Google Spreadsheet
-              </Text>
-              <Text style={[styles.cardSubtitle, { color: theme.textSecondary, marginBottom: 0 }]}>
-                Hubungkan link spreadsheet & kirim laporan otomatis
-              </Text>
-            </View>
-          </View>
-
-          <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
-            LINK GOOGLE SPREADSHEET
-          </Text>
-          <TextInput
-            style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }]}
-            placeholder="https://docs.google.com/spreadsheets/d/..."
-            placeholderTextColor={theme.textTertiary}
-            value={urlInput}
-            onChangeText={setUrlInput}
-            autoCapitalize="none"
-          />
-
-          <Text style={[styles.inputLabel, { color: theme.textSecondary, marginTop: 12 }]}>
-            URL GOOGLE APPS SCRIPT (OPSIONAL UNTUK SYNC OTOMATIS)
-          </Text>
-          <TextInput
-            style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }]}
-            placeholder="https://script.google.com/macros/s/.../exec"
-            placeholderTextColor={theme.textTertiary}
-            value={webhookInput}
-            onChangeText={setWebhookInput}
-            autoCapitalize="none"
-          />
-
-          <View style={styles.btnRow}>
-            <TouchableOpacity
-              style={[styles.secondaryBtn, { borderColor: theme.primary }]}
-              onPress={handleSaveLinks}
-            >
-              <Ionicons name="save-outline" size={16} color={theme.primary} />
-              <Text style={[styles.secondaryBtnText, { color: theme.primary }]}>Simpan Link</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.secondaryBtn, { borderColor: '#00B894' }]}
-              onPress={handleOpenSpreadsheet}
-            >
-              <Ionicons name="open-outline" size={16} color="#00B894" />
-              <Text style={[styles.secondaryBtnText, { color: '#00B894' }]}>Buka Sheet</Text>
-            </TouchableOpacity>
-          </View>
-
+        {/* Aksi Sinkronisasi Online ke Google Spreadsheet */}
+        <View style={styles.syncActions}>
           <TouchableOpacity
             style={styles.syncBtnWrapper}
             onPress={handleSyncToSpreadsheet}
@@ -362,10 +297,18 @@ const ReportScreen = ({ navigation }) => {
               ) : (
                 <>
                   <Ionicons name="cloud-upload-outline" size={18} color="#FFF" />
-                  <Text style={styles.syncBtnText}>Kirim Laporan ke Spreadsheet</Text>
+                  <Text style={styles.syncBtnText}>Kirim ke Spreadsheet (Online)</Text>
                 </>
               )}
             </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.openSheetBtn, { backgroundColor: theme.card, borderColor: '#00B894' }]}
+            onPress={handleOpenSpreadsheet}
+          >
+            <Ionicons name="open-outline" size={18} color="#00B894" />
+            <Text style={[styles.openSheetText, { color: '#00B894' }]}>Buka Google Spreadsheet</Text>
           </TouchableOpacity>
         </View>
 
@@ -440,6 +383,20 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 3,
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  eyeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 10,
+  },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -447,7 +404,6 @@ const styles = StyleSheet.create({
   },
   cardSubtitle: {
     fontSize: 12,
-    marginBottom: 14,
   },
   groupTitle: {
     fontSize: 12,
@@ -505,67 +461,37 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
-  },
-  sheetIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inputLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 13,
-  },
-  btnRow: {
-    flexDirection: 'row',
+  syncActions: {
     gap: 10,
-    marginTop: 14,
-  },
-  secondaryBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    gap: 6,
-  },
-  secondaryBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
   },
   syncBtnWrapper: {
-    marginTop: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: 'hidden',
   },
   syncBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
+    paddingVertical: 14,
     gap: 8,
   },
   syncBtnText: {
     fontSize: 14,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  openSheetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 8,
+  },
+  openSheetText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 
