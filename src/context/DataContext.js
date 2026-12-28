@@ -51,6 +51,7 @@ export const DataProvider = ({ children }) => {
       type, // 'income' or 'expense'
       nominal: parseFloat(data.nominal),
       description: data.description || data.keterangan || '',
+      day: data.day || '',
       date: data.date || new Date().toISOString(),
       createdAt: new Date().toISOString(),
     };
@@ -58,6 +59,21 @@ export const DataProvider = ({ children }) => {
     setTransactions(updated);
     await saveData(STORAGE_KEYS.TRANSACTIONS, updated);
     return newTransaction;
+  }, [transactions]);
+
+  const updateTransaction = useCallback(async (id, data) => {
+    const updated = transactions.map((t) =>
+      t.id === id
+        ? {
+            ...t,
+            nominal: parseFloat(data.nominal),
+            description: data.description !== undefined ? data.description : t.description,
+            day: data.day !== undefined ? data.day : t.day,
+          }
+        : t
+    );
+    setTransactions(updated);
+    await saveData(STORAGE_KEYS.TRANSACTIONS, updated);
   }, [transactions]);
 
   const deleteTransaction = useCallback(async (id) => {
@@ -81,6 +97,20 @@ export const DataProvider = ({ children }) => {
     return newItem;
   }, [savings]);
 
+  const updateSaving = useCallback(async (id, data) => {
+    const updated = savings.map((s) =>
+      s.id === id
+        ? {
+            ...s,
+            nominal: parseFloat(data.nominal),
+            description: data.description !== undefined ? data.description : s.description,
+          }
+        : s
+    );
+    setSavings(updated);
+    await saveData(STORAGE_KEYS.SAVINGS, updated);
+  }, [savings]);
+
   const deleteSaving = useCallback(async (id) => {
     const updated = savings.filter((s) => s.id !== id);
     setSavings(updated);
@@ -93,6 +123,7 @@ export const DataProvider = ({ children }) => {
       id: generateId(),
       nominal: parseFloat(data.nominal),
       person: data.person || '',
+      day: data.day || '',
       date: new Date().toISOString(),
       createdAt: new Date().toISOString(),
       isPaid: false,
@@ -101,6 +132,21 @@ export const DataProvider = ({ children }) => {
     setDebts(updated);
     await saveData(STORAGE_KEYS.DEBTS, updated);
     return newItem;
+  }, [debts]);
+
+  const updateDebt = useCallback(async (id, data) => {
+    const updated = debts.map((d) =>
+      d.id === id
+        ? {
+            ...d,
+            nominal: parseFloat(data.nominal),
+            person: data.person !== undefined ? data.person : d.person,
+            day: data.day !== undefined ? data.day : d.day,
+          }
+        : d
+    );
+    setDebts(updated);
+    await saveData(STORAGE_KEYS.DEBTS, updated);
   }, [debts]);
 
   const deleteDebt = useCallback(async (id) => {
@@ -123,6 +169,7 @@ export const DataProvider = ({ children }) => {
       id: generateId(),
       nominal: parseFloat(data.nominal),
       person: data.person || '',
+      day: data.day || '',
       date: new Date().toISOString(),
       createdAt: new Date().toISOString(),
       isPaid: false,
@@ -131,6 +178,21 @@ export const DataProvider = ({ children }) => {
     setReceivables(updated);
     await saveData(STORAGE_KEYS.RECEIVABLES, updated);
     return newItem;
+  }, [receivables]);
+
+  const updateReceivable = useCallback(async (id, data) => {
+    const updated = receivables.map((r) =>
+      r.id === id
+        ? {
+            ...r,
+            nominal: parseFloat(data.nominal),
+            person: data.person !== undefined ? data.person : r.person,
+            day: data.day !== undefined ? data.day : r.day,
+          }
+        : r
+    );
+    setReceivables(updated);
+    await saveData(STORAGE_KEYS.RECEIVABLES, updated);
   }, [receivables]);
 
   const deleteReceivable = useCallback(async (id) => {
@@ -160,6 +222,20 @@ export const DataProvider = ({ children }) => {
     setInvestments(updated);
     await saveData(STORAGE_KEYS.INVESTMENTS, updated);
     return newItem;
+  }, [investments]);
+
+  const updateInvestment = useCallback(async (id, data) => {
+    const updated = investments.map((i) =>
+      i.id === id
+        ? {
+            ...i,
+            nominal: parseFloat(data.nominal),
+            description: data.description !== undefined ? data.description : i.description,
+          }
+        : i
+    );
+    setInvestments(updated);
+    await saveData(STORAGE_KEYS.INVESTMENTS, updated);
   }, [investments]);
 
   const deleteInvestment = useCallback(async (id) => {
@@ -208,24 +284,29 @@ export const DataProvider = ({ children }) => {
 
     // Transaction actions
     addTransaction,
+    updateTransaction,
     deleteTransaction,
 
     // Savings actions
     addSaving,
+    updateSaving,
     deleteSaving,
 
     // Debt actions
     addDebt,
+    updateDebt,
     deleteDebt,
     toggleDebtPaid,
 
     // Receivable actions
     addReceivable,
+    updateReceivable,
     deleteReceivable,
     toggleReceivablePaid,
 
     // Investment actions
     addInvestment,
+    updateInvestment,
     deleteInvestment,
 
     // Profile actions

@@ -18,11 +18,13 @@ const CollectionScreen = ({ route, navigation }) => {
   const {
     savings, debts, receivables, investments,
     addSaving, addDebt, addReceivable, addInvestment,
+    updateSaving, updateDebt, updateReceivable, updateInvestment,
     deleteSaving, deleteDebt, deleteReceivable, deleteInvestment,
     toggleDebtPaid, toggleReceivablePaid,
     totalSavings, totalDebts, totalReceivables, totalInvestments,
   } = useData();
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
 
   const config = useMemo(() => {
     switch (type) {
@@ -36,6 +38,7 @@ const CollectionScreen = ({ route, navigation }) => {
           total: totalSavings,
           onDelete: deleteSaving,
           onAdd: addSaving,
+          onUpdate: updateSaving,
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 1000000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Tabungan darurat', icon: 'document-text-outline' },
@@ -51,10 +54,12 @@ const CollectionScreen = ({ route, navigation }) => {
           total: totalDebts,
           onDelete: deleteDebt,
           onAdd: addDebt,
+          onUpdate: updateDebt,
           onTogglePaid: toggleDebtPaid,
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 500000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama pemberi hutang', icon: 'person-outline', required: true },
+            { key: 'day', label: 'Hari', type: 'day', required: true },
           ],
         };
       case 'receivable':
@@ -67,10 +72,12 @@ const CollectionScreen = ({ route, navigation }) => {
           total: totalReceivables,
           onDelete: deleteReceivable,
           onAdd: addReceivable,
+          onUpdate: updateReceivable,
           onTogglePaid: toggleReceivablePaid,
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 200000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama peminjam', icon: 'person-outline', required: true },
+            { key: 'day', label: 'Hari', type: 'day', required: true },
           ],
         };
       case 'investment':
@@ -83,6 +90,7 @@ const CollectionScreen = ({ route, navigation }) => {
           total: totalInvestments,
           onDelete: deleteInvestment,
           onAdd: addInvestment,
+          onUpdate: updateInvestment,
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 5000000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Saham BBCA', icon: 'document-text-outline' },
@@ -157,6 +165,10 @@ const CollectionScreen = ({ route, navigation }) => {
               key={item.id}
               item={item}
               type={type}
+              onEdit={(selected) => {
+                setEditingItem(selected);
+                setModalVisible(true);
+              }}
               onDelete={config.onDelete}
               onTogglePaid={config.onTogglePaid}
             />
@@ -191,10 +203,21 @@ const CollectionScreen = ({ route, navigation }) => {
       {/* Input Modal */}
       <InputModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSubmit={config.onAdd}
-        title={`Tambah ${config.label}`}
+        onClose={() => {
+          setModalVisible(false);
+          setEditingItem(null);
+        }}
+        onSubmit={(values) => {
+          if (editingItem && config.onUpdate) {
+            config.onUpdate(editingItem.id, values);
+            setEditingItem(null);
+          } else if (config.onAdd) {
+            config.onAdd(values);
+          }
+        }}
+        title={editingItem ? `Edit ${config.label}` : `Tambah ${config.label}`}
         fields={config.fields}
+        initialValues={editingItem}
         gradient={config.gradient}
       />
     </View>

@@ -14,9 +14,10 @@ import EmptyState from '../components/EmptyState';
 
 const TransactionScreen = ({ navigation }) => {
   const { theme } = useTheme();
-  const { transactions, totalIncome, totalExpense, addTransaction, deleteTransaction } = useData();
+  const { transactions, totalIncome, totalExpense, addTransaction, updateTransaction, deleteTransaction } = useData();
   const [activeTab, setActiveTab] = useState('expense');
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
 
   const filteredTransactions = transactions.filter((t) =>
     activeTab === 'income' ? t.type === CATEGORIES.INCOME : t.type === CATEGORIES.EXPENSE
@@ -25,20 +26,42 @@ const TransactionScreen = ({ navigation }) => {
   const incomeFields = [
     { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 5000000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
     { key: 'description', label: 'Keterangan', placeholder: 'Contoh: Gaji bulanan', icon: 'document-text-outline', required: true },
+    { key: 'day', label: 'Hari', type: 'day', required: true },
   ];
 
   const expenseFields = [
     { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 50000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
     { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Makan siang', icon: 'document-text-outline', required: true },
+    { key: 'day', label: 'Hari', type: 'day', required: true },
   ];
 
   const handleSubmit = (values) => {
+    if (editingItem) {
+      updateTransaction(editingItem.id, {
+        nominal: values.nominal,
+        description: values.description,
+        day: values.day,
+      });
+      setEditingItem(null);
+      return;
+    }
     const type = activeTab === 'income' ? CATEGORIES.INCOME : CATEGORIES.EXPENSE;
     addTransaction(type, {
       nominal: values.nominal,
       description: values.description,
+      day: values.day,
       date: new Date().toISOString(),
     });
+  };
+
+  const handleEdit = (item) => {
+    setEditingItem(item);
+    setModalVisible(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setEditingItem(null);
   };
 
   return (
@@ -120,6 +143,7 @@ const TransactionScreen = ({ navigation }) => {
             <TransactionCard
               key={item.id}
               item={item}
+              onEdit={handleEdit}
               onDelete={deleteTransaction}
             />
           ))
@@ -152,10 +176,15 @@ const TransactionScreen = ({ navigation }) => {
       {/* Input Modal */}
       <InputModal
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
+        onClose={handleCloseModal}
         onSubmit={handleSubmit}
-        title={activeTab === 'income' ? 'Tambah Pemasukan' : 'Tambah Pengeluaran'}
+        title={
+          editingItem
+            ? (activeTab === 'income' ? 'Edit Pemasukan' : 'Edit Pengeluaran')
+            : (activeTab === 'income' ? 'Tambah Pemasukan' : 'Tambah Pengeluaran')
+        }
         fields={activeTab === 'income' ? incomeFields : expenseFields}
+        initialValues={editingItem}
         gradient={activeTab === 'income' ? ['#00B894', '#55EFC4'] : ['#E17055', '#FF7675']}
       />
     </View>

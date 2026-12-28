@@ -2,9 +2,9 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
-import { formatCurrency, formatRelativeDate } from '../utils/formatters';
+import { formatCurrency, formatDate, formatDateFull } from '../utils/formatters';
 
-const FinanceCard = ({ item, type, onDelete, onTogglePaid, onPress }) => {
+const FinanceCard = ({ item, type, onEdit, onDelete, onTogglePaid, onPress }) => {
   const { theme } = useTheme();
 
   const getTypeConfig = () => {
@@ -48,7 +48,7 @@ const FinanceCard = ({ item, type, onDelete, onTogglePaid, onPress }) => {
           {hasPerson ? item.person : item.description || config.label}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          {formatRelativeDate(item.date)}
+          {item.day ? `${item.day}, ${formatDate(item.date)}` : formatDateFull(item.date)}
           {hasPerson && item.description ? ` • ${item.description}` : ''}
         </Text>
         {item.isPaid && (
@@ -77,6 +77,16 @@ const FinanceCard = ({ item, type, onDelete, onTogglePaid, onPress }) => {
                 size={18}
                 color={item.isPaid ? theme.secondary : theme.primary}
               />
+            </TouchableOpacity>
+          )}
+
+          {onEdit && (
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: theme.primary + '15' }]}
+              onPress={() => onEdit(item)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="create-outline" size={16} color={theme.primary} />
             </TouchableOpacity>
           )}
 

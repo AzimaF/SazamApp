@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, StatusBar,
 } from 'react-native';
@@ -18,6 +18,8 @@ const DashboardScreen = ({ navigation }) => {
     totalSavings, totalDebts, totalReceivables, totalInvestments,
     profileImage, userName, deleteTransaction,
   } = useData();
+
+  const [hideBalance, setHideBalance] = useState(false);
 
   const recentTransactions = transactions.slice(0, 5);
 
@@ -58,19 +60,38 @@ const DashboardScreen = ({ navigation }) => {
 
           {/* Balance Card */}
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>Saldo Total</Text>
-            <Text style={styles.balanceAmount}>{formatCurrency(balance)}</Text>
+            <View style={styles.balanceHeaderRow}>
+              <Text style={styles.balanceLabel}>Saldo Total</Text>
+              <TouchableOpacity
+                onPress={() => setHideBalance((prev) => !prev)}
+                style={styles.eyeButton}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons
+                  name={hideBalance ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color="rgba(255,255,255,0.85)"
+                />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.balanceAmount}>
+              {hideBalance ? 'Rp ••••••' : formatCurrency(balance)}
+            </Text>
             <View style={styles.balanceRow}>
               <View style={styles.balanceItem}>
                 <View style={[styles.balanceDot, { backgroundColor: '#55EFC4' }]} />
                 <Text style={styles.balanceItemLabel}>Pemasukan</Text>
-                <Text style={styles.balanceItemAmount}>{formatCurrency(totalIncome)}</Text>
+                <Text style={styles.balanceItemAmount}>
+                  {hideBalance ? 'Rp ••••••' : formatCurrency(totalIncome)}
+                </Text>
               </View>
               <View style={styles.balanceDivider} />
               <View style={styles.balanceItem}>
                 <View style={[styles.balanceDot, { backgroundColor: '#FF7675' }]} />
                 <Text style={styles.balanceItemLabel}>Pengeluaran</Text>
-                <Text style={styles.balanceItemAmount}>{formatCurrency(totalExpense)}</Text>
+                <Text style={styles.balanceItemAmount}>
+                  {hideBalance ? 'Rp ••••••' : formatCurrency(totalExpense)}
+                </Text>
               </View>
             </View>
           </View>
@@ -221,10 +242,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
+  balanceHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  eyeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   balanceLabel: {
     fontSize: 13,
     color: 'rgba(255,255,255,0.7)',
-    marginBottom: 4,
   },
   balanceAmount: {
     fontSize: 32,

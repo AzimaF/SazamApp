@@ -10,10 +10,13 @@ import { formatCurrency, getMonthYear } from '../utils/formatters';
 import { MONTHS } from '../utils/constants';
 import TransactionCard from '../components/TransactionCard';
 import EmptyState from '../components/EmptyState';
+import PieChart from '../components/PieChart';
+import InputModal from '../components/InputModal';
 
 const HistoryScreen = ({ navigation }) => {
   const { theme } = useTheme();
-  const { transactions, deleteTransaction } = useData();
+  const { transactions, updateTransaction, deleteTransaction } = useData();
+  const [editingItem, setEditingItem] = useState(null);
 
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
@@ -44,6 +47,27 @@ const HistoryScreen = ({ navigation }) => {
     .reduce((sum, t) => sum + t.nominal, 0);
 
   const monthlyBalance = monthlyIncome - monthlyExpense;
+  const totalMonthly = monthlyIncome + monthlyExpense;
+
+  const historyChartData = [
+    { label: 'Pemasukan', value: monthlyIncome, color: '#00B894' },
+    { label: 'Pengeluaran', value: monthlyExpense, color: '#E17055' },
+  ];
+
+  const comparisonText =
+    totalMonthly === 0
+      ? 'Belum ada data transaksi bulan ini'
+      : monthlyExpense > monthlyIncome
+      ? 'Pengeluaran lebih besar dari pemasukan'
+      : monthlyIncome > monthlyExpense
+      ? 'Pemasukan lebih besar dari pengeluaran'
+      : 'Pemasukan dan pengeluaran seimbang';
+
+  const editFields = [
+    { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 50000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
+    { key: 'description', label: 'Deskripsi', placeholder: 'Contoh: Makan siang', icon: 'document-text-outline', required: true },
+    { key: 'day', label: 'Hari', type: 'day', required: true },
+  ];
 
   const changeMonth = (direction) => {
     let newMonth = selectedMonth + direction;
@@ -141,8 +165,19 @@ const HistoryScreen = ({ navigation }) => {
 
       {/* Transaction List */}
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+        {/* Pie Chart Comparison */}
+        <View style={[styles.chartCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <Text style={[styles.chartTitle, { color: theme.text }]}>
+            Perbandingan Pemasukan & Pengeluaran
+          </Text>
+          <Text style={[styles.chartSubtitle, { color: theme.textSecondary }]}>
+            {comparisonText}
+          </Text>
+          <PieChart data={historyChartData} size={132} strokeWidth={22} />
+        </View>
+
         <Text style={[styles.listTitle, { color: theme.text }]}>
-          {filteredTransactions.length} Transaksi
+          {filteredTransactions.length} Transaksi (Rincian)
         </Text>
 
         {filteredTransactions.length > 0 ? (
@@ -150,6 +185,7 @@ const HistoryScreen = ({ navigation }) => {
             <TransactionCard
               key={item.id}
               item={item}
+              onEdit={(tx) => setEditingItem(tx)}
               onDelete={deleteTransaction}
             />
           ))
@@ -163,6 +199,21 @@ const HistoryScreen = ({ navigation }) => {
 
         <View style={{ height: 30 }} />
       </ScrollView>
+
+      {/* Edit Modal */}
+      <InputModal
+        visible={!!editingItem}
+        onClose={() => setEditingItem(null)}
+        onSubmit={(values) => {
+          if (editingItem) {
+            updateTransaction(editingItem.id, values);
+          }
+        }}
+        title={editingItem?.type === 'income' ? 'Edit Pemasukan' : 'Edit Pengeluaran'}
+        fields={editFields}
+        initialValues={editingItem}
+        gradient={editingItem?.type === 'income' ? ['#00B894', '#55EFC4'] : ['#E17055', '#FF7675']}
+      />
     </View>
   );
 };
@@ -289,6 +340,26 @@ const styles = StyleSheet.create({
   list: {
     flex: 1,
     paddingHorizontal: 20,
+  },
+  chartCard: {
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 18,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  chartTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  chartSubtitle: {
+    fontSize: 12,
+    marginBottom: 14,
   },
   listTitle: {
     fontSize: 15,

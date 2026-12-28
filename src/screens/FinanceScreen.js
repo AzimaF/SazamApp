@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useData } from '../context/DataContext';
 import { formatCurrency } from '../utils/formatters';
 import InputModal from '../components/InputModal';
+import PieChart from '../components/PieChart';
 
 const FinanceScreen = ({ navigation }) => {
   const { theme } = useTheme();
@@ -17,6 +18,14 @@ const FinanceScreen = ({ navigation }) => {
     savings, debts, receivables, investments,
   } = useData();
   const [modalType, setModalType] = useState(null);
+  const [hideSummary, setHideSummary] = useState(false);
+
+  const summaryChartData = [
+    { label: 'Tabungan', value: totalSavings, color: '#00B894' },
+    { label: 'Investasi', value: totalInvestments, color: '#0984E3' },
+    { label: 'Hutang', value: totalDebts, color: '#E17055' },
+    { label: 'Piutang', value: totalReceivables, color: '#F39C12' },
+  ];
 
   const categories = [
     {
@@ -78,6 +87,7 @@ const FinanceScreen = ({ navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 500000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama pemberi hutang', icon: 'person-outline', required: true },
+            { key: 'day', label: 'Hari', type: 'day', required: true },
           ],
           onSubmit: (values) => addDebt(values),
         };
@@ -88,6 +98,7 @@ const FinanceScreen = ({ navigation }) => {
           fields: [
             { key: 'nominal', label: 'Nominal', placeholder: 'Contoh: 200000', keyboardType: 'numeric', icon: 'cash-outline', required: true },
             { key: 'person', label: 'Orang', placeholder: 'Nama peminjam', icon: 'person-outline', required: true },
+            { key: 'day', label: 'Hari', type: 'day', required: true },
           ],
           onSubmit: (values) => addReceivable(values),
         };
@@ -127,6 +138,31 @@ const FinanceScreen = ({ navigation }) => {
       </LinearGradient>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Total Overview - Paling Atas */}
+        <View style={[styles.overviewCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <View style={styles.overviewHeader}>
+            <Text style={[styles.overviewTitle, { color: theme.text }]}>Ringkasan Keuangan</Text>
+            <TouchableOpacity
+              onPress={() => setHideSummary((prev) => !prev)}
+              style={[styles.eyeButton, { backgroundColor: theme.background }]}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons
+                name={hideSummary ? 'eye-off-outline' : 'eye-outline'}
+                size={20}
+                color={theme.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
+
+          <PieChart
+            data={summaryChartData}
+            size={132}
+            strokeWidth={22}
+            hideValues={hideSummary}
+          />
+        </View>
+
         {/* Category Cards */}
         {categories.map((cat) => (
           <TouchableOpacity
@@ -149,7 +185,7 @@ const FinanceScreen = ({ navigation }) => {
 
             <View style={styles.categoryRight}>
               <Text style={[styles.categoryTotal, { color: cat.color }]}>
-                {formatCurrency(cat.total)}
+                {hideSummary ? 'Rp ••••••' : formatCurrency(cat.total)}
               </Text>
               <TouchableOpacity
                 style={[styles.addButton]}
@@ -171,36 +207,6 @@ const FinanceScreen = ({ navigation }) => {
             </View>
           </TouchableOpacity>
         ))}
-
-        {/* Total Overview */}
-        <View style={[styles.overviewCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Text style={[styles.overviewTitle, { color: theme.text }]}>Ringkasan</Text>
-          <View style={styles.overviewRow}>
-            <View style={styles.overviewItem}>
-              <View style={[styles.overviewDot, { backgroundColor: '#00B894' }]} />
-              <Text style={[styles.overviewLabel, { color: theme.textSecondary }]}>Tabungan</Text>
-              <Text style={[styles.overviewAmount, { color: theme.text }]}>{formatCurrency(totalSavings)}</Text>
-            </View>
-            <View style={styles.overviewItem}>
-              <View style={[styles.overviewDot, { backgroundColor: '#0984E3' }]} />
-              <Text style={[styles.overviewLabel, { color: theme.textSecondary }]}>Investasi</Text>
-              <Text style={[styles.overviewAmount, { color: theme.text }]}>{formatCurrency(totalInvestments)}</Text>
-            </View>
-          </View>
-          <View style={[styles.overviewDivider, { backgroundColor: theme.divider }]} />
-          <View style={styles.overviewRow}>
-            <View style={styles.overviewItem}>
-              <View style={[styles.overviewDot, { backgroundColor: '#E17055' }]} />
-              <Text style={[styles.overviewLabel, { color: theme.textSecondary }]}>Hutang</Text>
-              <Text style={[styles.overviewAmount, { color: theme.text }]}>{formatCurrency(totalDebts)}</Text>
-            </View>
-            <View style={styles.overviewItem}>
-              <View style={[styles.overviewDot, { backgroundColor: '#F39C12' }]} />
-              <Text style={[styles.overviewLabel, { color: theme.textSecondary }]}>Piutang</Text>
-              <Text style={[styles.overviewAmount, { color: theme.text }]}>{formatCurrency(totalReceivables)}</Text>
-            </View>
-          </View>
-        </View>
 
         <View style={{ height: 30 }} />
       </ScrollView>
@@ -328,17 +334,29 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 18,
     borderWidth: 1,
-    marginTop: 6,
+    marginBottom: 16,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
   },
+  overviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
   overviewTitle: {
     fontSize: 17,
     fontWeight: '700',
-    marginBottom: 16,
+  },
+  eyeButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   overviewRow: {
     flexDirection: 'row',
