@@ -220,7 +220,7 @@ const InputModal = ({
     >
       <Pressable style={[styles.overlay, { backgroundColor: theme.overlay }]} onPress={handleClose}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardView}
         >
           <Pressable style={[styles.container, { backgroundColor: theme.surface }]} onPress={(e) => e.stopPropagation()}>
@@ -318,16 +318,23 @@ const InputModal = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingTop: 52,
+    paddingHorizontal: 14,
   },
   keyboardView: {
-    justifyContent: 'flex-end',
+    width: '100%',
+    maxHeight: '88%',
   },
   container: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: '90%',
+    borderRadius: 24,
+    maxHeight: '100%',
     overflow: 'hidden',
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
   },
   header: {
     flexDirection: 'row',
